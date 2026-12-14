@@ -3,14 +3,14 @@
 | | |
 | --- | --- |
 | **Document** | Modèle de données, Lootopia (MVP) |
-| **Version** | 0.2 (brouillon) |
-| **Date** | 29/10/2026 |
+| **Version** | 0.3 (brouillon) |
+| **Date** | 14/12/2026 |
 | **Statut** | Proposition à valider par l'équipe, référent Données et sécurité |
 | **Documents liés** | [Synthèse des réponses du jalon 2](synthese-reponses-jalon-2.md), [Cahier des charges](../cadrage/cahier-des-charges.md), [schema.sql](../../deploiement/sql/schema.sql) |
 
 Ce document décrit le modèle de données proposé pour répondre au cahier des charges v1.4 et aux décisions du 29/10/2026.
 
-Déclaration d'usage de l'IA : Le squelette de ce modèle de données à été rédigé par l'IA en se basant sur le cahier des charges afin d'avoir une base puis il a été retravaillé entièrement par l'équipe.
+Déclaration d'usage de l'IA : Le squelette de ce modèle de données a été rédigé par l'IA en se basant sur le cahier des charges afin d'avoir une base puis il a été retravaillé entièrement par l'équipe.
 
 ## 1. Principes globaux
 
@@ -22,7 +22,7 @@ Déclaration d'usage de l'IA : Le squelette de ce modèle de données à été r
 - **Dates en UTC :** La date de fermeture d'une chasse est interprétée dans le fuseau `Europe/Paris` par l'application.
 - **Aucune saisie de joueur stockée :** Une tentative enregistre seulement l'étape, la date et le résultat.
 - **Réponse attendue :** Stockée en clair pour que l'Organisateur la relise en brouillon, avec sa forme normalisée pour la comparaison. Elle ne sort jamais de l'API.
-- **Positions d'étape non renumérotées à la suppression :** Supprimer une étape en brouillon peut laisser un trou dans la séquence (ex. 1, 3 après suppression de la position 2). Plutôt que de renumeroter, l'étape courante d'une participation se retrouve par la plus petite position strictement supérieure à la dernière validée.
+- **Positions d'étape non renumérotées à la suppression :** Supprimer une étape en brouillon peut laisser un trou dans la séquence (ex. 1, 3 après suppression de la position 2). Plutôt que de renuméroter, l'étape courante d'une participation se retrouve par la plus petite position strictement supérieure à la dernière validée.
 - **Signalements :** Un signalement vise soit une chasse, soit un compte, jamais les deux en même temps.
 
 ## 2. Diagramme de classes (UML)
@@ -146,7 +146,7 @@ classDiagram
 | `steps` | Étape | Position unique par chasse. Pas renumérotée à la suppression d'une étape. Réponse attendue et sa forme normalisée. | RM5, RM6, RM8, RM9, US-3.2 |
 | `participations` | Participation d'un joueur | Unique par (chasse, joueur). `last_validated_position` est la position de la dernière étape validée (0 si aucune) : l'étape courante est la plus petite position de `steps` strictement supérieure à cette valeur, la progression est écrite à chaque validation. Aucun résultat à cette recherche signifie que la chasse est terminée (RM7). Temps de jeu en secondes, compteur mis à jour par le serveur pendant que le joueur joue, figé à la fin. Date d'envoi de l'e-mail de prévenance de fermeture. | RM2, RM7, Q4, Q5, Q15, US-4.x |
 | `attempts` | Tentative de réponse | Étape, date, réussite. Pas de saisie brute. Sert au nombre d'essais du récapitulatif et à la limitation. | US-4.3, US-5.2, Q16 |
-| `badges` | Badge de complétion | Table dédiée, une ligne par participation et par code.. | US-5.1 |
+| `badges` | Badge de complétion | Table dédiée, une ligne par participation et par code. | US-5.1 |
 | `reports` | Signalement | Une cible, chasse ou compte. Motif obligatoire. | US-7.1, US-7.2 |
 
 ### 3.1 Dictionnaire des données
@@ -365,5 +365,7 @@ Ces règles ne s'expriment pas simplement en base mais aussi par les services :
 
 ## 7. Points à définir
 
-- Durée maximale d'une chasse `closing` si un joueur ne termine jamais
-- Fréquence de la tâche planifiée qui détecte les dates de fermeture dépassées
+- Durée maximale d'une chasse `closing` si un joueur ne termine jamais ([issue #55](https://github.com/PROJET-ETUDE-LOOTOPIA/Lootopia/issues/55), question 4)
+- Fréquence de la tâche planifiée qui détecte les dates de fermeture dépassées ([issue #55](https://github.com/PROJET-ETUDE-LOOTOPIA/Lootopia/issues/55), question 8)
+- Stockage des sessions : aucune table ne les représente pour l'instant. Il dépend du choix entre session gardée par le serveur et jeton ([issue #50](https://github.com/PROJET-ETUDE-LOOTOPIA/Lootopia/issues/50)), alors que la suppression de compte (section 5, étape 6) et la réinitialisation du mot de passe (US-1.6) doivent fermer les sessions d'un compte
+- Types d'étape : l'étape QCM décrite dans `regles-etapes/qcm.md` (branche `docs/maquettes`) n'est pas représentée. Ce qu'elle changerait est décrit dans la section 11 du document des [routes de l'API](api.md)

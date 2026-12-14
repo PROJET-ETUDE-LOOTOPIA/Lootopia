@@ -21,6 +21,7 @@
 - [10. Choix techniques complémentaires](#10-choix-techniques-complémentaires)
   - [10.1 Garder l'utilisateur connecté](#101-garder-lutilisateur-connecté--session-gardée-par-le-serveur)
   - [10.2 Communiquer avec la base de données](#102-communiquer-avec-la-base-de-données--kysely)
+  - [10.3 Vérifier les données envoyées](#103-vérifier-les-données-envoyées-par-lutilisateur--zod)
 - [11. Références](#11-références)
 
 ## 1. Objet et statut du document
@@ -437,6 +438,37 @@ Déclaration d'usage de l'IA : cette section a été préparée avec l'aide de C
 - Les types des tables sont écrits dans `shared/types/` ou générés depuis la base : à décider au jalon 3.
 
 **Sources.** [Kysely, migrations](https://kysely.dev/docs/migrations), [Prisma, fonctions non représentées dans le schéma](https://www.prisma.io/docs/orm/v7/prisma-migrate/workflows/unsupported-database-features), [Prisma, journal du 02/08/2026 (Prisma 8 en release candidate)](https://www.prisma.io/changelog/2026-08-02), [Drizzle, index et contraintes](https://orm.drizzle.team/docs/indexes-constraints), [node-pg-migrate](https://github.com/salsita/node-pg-migrate), versions et dates de publication lues sur npm le 14/12/2026.
+
+### 10.3 Vérifier les données envoyées par l'utilisateur : Zod
+
+**Besoin.** Toutes les saisies sont validées côté serveur (5.1) : longueur du titre (3 à 100 caractères) et de la description (1 000 au plus, US-3.1), format de l'e-mail, mot de passe d'au moins 8 caractères avec un chiffre et un caractère spécial (US-1.1). Les erreurs sont renvoyées par champ, au format commun de [api.md](docs/conception/api.md) (section 2). Les champs inconnus sont refusés (api.md, section 3, règle 6). L'API doit aussi être décrite par une documentation Swagger (OpenAPI) (5.5).
+
+**Options étudiées.**
+
+| Option (version npm au 14/12/2026) | Avantages | Inconvénients | Adéquation à Lootopia |
+| --- | --- | --- | --- |
+| Zod (4.6) | Conçu pour TypeScript : le type des données se déduit du schéma, sans l'écrire deux fois. Schémas réutilisables hors d'Express (services, tests). Peut refuser les champs inconnus. La bibliothèque `@asteasolutions/zod-to-openapi` (9.2, compatible Zod 4) produit une documentation OpenAPI 3.0 ou 3.1 à partir des mêmes schémas. | Une bibliothèque de plus à apprendre. | Bonne : un seul schéma sert à valider, à typer et à documenter l'API. |
+| Joi (18.3) | Bibliothèque ancienne, riche et stable. | Le type TypeScript des données ne se déduit pas du schéma : il faut l'écrire à part et le garder synchronisé. | Moyenne : double écriture des types. |
+| express-validator (7.3) | Pensé pour Express, sous forme de middlewares. | Validation liée aux routes Express, moins réutilisable dans les services. Pas de type déduit des règles. | Moyenne. |
+| Yup (1.7) | Déduit aussi les types. | Plus orienté formulaires front. Dernière version publiée en septembre 2025. | Moyenne. |
+
+**Choix retenu : Zod, et `@asteasolutions/zod-to-openapi` pour la documentation Swagger.**
+
+**Pourquoi.**
+
+- Un schéma Zod sert trois fois : il valide la requête, il donne son type TypeScript au service, et il alimente la documentation OpenAPI exigée par la section 5.5 du cahier des charges. Les trois restent donc toujours d'accord.
+- Les règles de US-1.1 et US-3.1 s'écrivent directement dans le schéma, et les erreurs de Zod donnent le champ concerné, ce qui permet de remplir `error.details` du format commun.
+- Le même schéma peut être réutilisé dans les tests.
+
+**Pourquoi pas les autres.** Joi et express-validator obligent à écrire les types TypeScript à part. Yup vise surtout les formulaires et sa dernière version date de plus d'un an.
+
+**Conséquences.**
+
+- Un middleware commun (par exemple `shared/middleware/validate.ts`) applique le schéma de la route et transforme les erreurs de Zod en erreur `VALIDATION_ERROR` au format commun.
+- Les schémas sont stricts : un champ inconnu donne une erreur 400.
+- Les messages d'erreur sont rédigés en français dans les schémas, sans information technique (TR-1).
+
+**Sources.** [Zod sur npm](https://www.npmjs.com/package/zod), [zod-to-openapi](https://github.com/asteasolutions/zod-to-openapi), versions et dates de publication lues sur npm le 14/12/2026.
 
 ## 11. Références
 

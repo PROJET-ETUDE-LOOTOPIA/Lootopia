@@ -26,6 +26,10 @@ Seules les décisions de cadrage (périmètre, parcours, règles métier) y figu
   - [D-008 : Distinction suppression volontaire et bannissement](#d-008--distinction-suppression-volontaire-et-bannissement)
   - [D-013 : Retrait du journal des actions sensibles](#d-013--retrait-du-journal-des-actions-sensibles)
   - [D-014 : Fermeture d'une chasse par date, alignée sur RM11](#d-014--fermeture-dune-chasse-par-date-alignée-sur-rm11)
+  - [D-015 : Connexion Google avec une adresse qui a déjà un compte](#d-015--connexion-google-avec-une-adresse-qui-a-déjà-un-compte)
+  - [D-016 : Pseudo non unique](#d-016--pseudo-non-unique)
+  - [D-017 : E-mail envoyé quand l'adresse d'inscription a déjà un compte](#d-017--e-mail-envoyé-quand-ladresse-dinscription-a-déjà-un-compte)
+  - [D-018 : Adresse e-mail non conservée au bannissement](#d-018--adresse-e-mail-non-conservée-au-bannissement)
 - [Qualité, CI/CD et documentation](#qualité-cicd-et-documentation)
 
 ## Mode d'emploi
@@ -222,6 +226,59 @@ Aucune décision enregistrée pour l'instant.
 - **Raison** : la chasse doit sortir de la liste publique et refuser les nouveaux joueurs de façon cohérente avec le reste et distinguer explicitement, via `hunt_end_reason`, une fermeture par date (`closing_date_reached`) d'une fermeture par suppression de l'organisateur (`owner_deleted`) ou d'un bannissement (qui ne passe jamais par `closed`, la chasse étant supprimée).
 - **Conséquences** : ajout de la valeur `closing_date_reached` à l'énumération `hunt_end_reason` et d'un index `hunts_closes_at_idx` dans `schema.sql`. RM15 et US-3.7 précisent que la chasse entre en fermeture comme pour RM11. Contrairement à RM11, aucun e-mail n'est envoyé aux joueurs en cours, la date étant fixée par l'organisateur et connue à l'avance.
 - **Revoir si** : la fréquence de la tâche planifiée pose un problème.
+
+### D-015 · Connexion Google avec une adresse qui a déjà un compte
+
+- **Contexte** : question 1 de l'issue #55. Une personne crée un compte avec son e-mail et un mot de passe, puis clique plus tard sur « Se connecter avec Google » avec la même adresse. Il faut aussi dire si un compte créé avec Google doit confirmer son e-mail (US-1.1, US-1.5). Le modèle de données permet déjà qu'un compte ait à la fois un mot de passe et un identifiant Google (`users_active_identity`).
+- **Options** :
+  - 1 : Refuser la connexion Google tant qu'un compte avec mot de passe existe. Simple, mais l'utilisateur reste bloqué sans comprendre et doit se souvenir de son mot de passe.
+  - 2 : Lier automatiquement le compte Google au compte existant dès que les adresses sont identiques. Le plus confortable, mais Google indique que `email_verified` peut être vrai alors que l'adresse a changé de propriétaire depuis : quelqu'un pourrait prendre le contrôle d'un compte existant.
+  - 3 : Lier automatiquement seulement quand Google fait autorité sur l'adresse, c'est-à-dire, selon la documentation de Google, une adresse `@gmail.com`, ou `email_verified` vrai avec un domaine Google Workspace (`hd`). Sinon, refuser avec un message qui invite à se connecter avec son mot de passe.
+  - 4 : Toujours demander le mot de passe du compte existant avant de lier. Le plus sûr, mais il faut un écran et une route de plus.
+- **Décision** : Option 3. Un compte créé avec Google est considéré comme confirmé (`email_verified_at` renseigné) quand Google indique `email_verified` vrai. Proposée le 14/12/2026 par le référent Back et API, à valider par l'équipe et le référent Données et sécurité.
+- **Raison** : c'est la recommandation de Google pour lier des comptes, elle évite la prise de contrôle de l'option 2 sans ajouter d'écran comme l'option 4. Confirmer un compte Google évite d'envoyer un e-mail de confirmation pour une adresse que Google a déjà vérifiée, ce qui économise aussi le quota Mailjet.
+- **Conséquences** : la route `POST /api/auth/google` vérifie le jeton avec la bibliothèque officielle de Google, identifie le compte par `sub` (jamais par l'adresse) et applique cette règle. Aucune colonne n'est ajoutée au modèle de données. US-1.1 est précisée dans le cahier des charges v1.5.
+- **Revoir si** : des utilisateurs avec une adresse non Gmail et hors Workspace sont trop souvent bloqués (passer à l'option 4).
+- **Source** : [Google, vérifier le jeton d'identité côté serveur](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token), consultée le 14/12/2026.
+
+### D-016 · Pseudo non unique
+
+- **Contexte** : question 2 de l'issue #55 (US-1.1). Le pseudo est obligatoire et affiché aux autres (liste des chasses, suivi des participants). Il ne sert pas à se connecter : la connexion se fait par e-mail ou par Google.
+- **Options** :
+  - 1 : Pseudo unique. Chacun est identifiable sans ambiguïté, mais l'inscription doit répondre « pseudo déjà pris », une erreur que la fiche OWASP sur l'authentification cite comme exemple de message qui révèle l'existence d'un compte. C'est contraire à l'esprit de US-1.1, qui renvoie le même message que l'adresse existe ou non.
+  - 2 : Pseudo non unique. Aucune erreur révélatrice, rien à vérifier, mais deux joueurs peuvent porter le même pseudo dans le suivi d'une chasse.
+  - 3 : Pseudo non unique, affiché avec un suffixe (par exemple « Capitaine#4821 »). Supprime l'ambiguïté, mais ajoute un champ et une règle d'affichage.
+- **Décision** : Option 2. Proposée le 14/12/2026 par le référent Back et API, à valider par l'équipe et le référent Données et sécurité.
+- **Raison** : le pseudo n'est qu'un nom d'affichage. L'option 2 garde l'inscription neutre (US-1.1) et ne demande aucun changement du modèle de données, qui ne prévoit pas d'index unique sur `pseudo`. Les rares doublons ne gênent pas le scénario de démonstration.
+- **Conséquences** : aucune contrainte d'unicité sur `users.pseudo`. L'Admin distingue les comptes par leur identifiant dans la liste des signalements.
+- **Revoir si** : les doublons gênent le suivi Organisateur (passer à l'option 3).
+- **Source** : [OWASP, Authentication Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html), consultée le 14/12/2026.
+
+### D-017 · E-mail envoyé quand l'adresse d'inscription a déjà un compte
+
+- **Contexte** : question 3 de l'issue #55. US-1.1 impose le même message à l'écran (« un e-mail est envoyé ») que l'adresse soit déjà utilisée ou non. Il faut décider ce que reçoit alors le vrai propriétaire de l'adresse.
+- **Options** :
+  - 1 : Ne rien envoyer. Mais le message affiché devient faux, et l'utilisateur qui a oublié qu'il avait un compte attend un e-mail qui n'arrive jamais.
+  - 2 : Envoyer un e-mail d'information sans lien sensible : « Quelqu'un a essayé de créer un compte Lootopia avec cette adresse. Si c'est vous, vous avez déjà un compte : connectez-vous, ou utilisez "Mot de passe oublié". Si ce n'est pas vous, vous pouvez ignorer ce message. » Avec un lien vers la page de connexion et un lien vers la page « Mot de passe oublié », sans jeton. Pour un compte créé avec Google, le texte invite à se connecter avec Google.
+  - 3 : Envoyer directement un lien de réinitialisation du mot de passe. Pratique, mais crée un jeton à chaque tentative d'inscription, déclenchable par n'importe qui.
+- **Décision** : Option 2. Proposée le 14/12/2026 par le référent Back et API, à valider par l'équipe et le référent Données et sécurité.
+- **Raison** : le message affiché reste vrai, le propriétaire est prévenu d'une tentative, et aucun jeton n'est créé à la demande d'un tiers. La fiche OWASP sur l'authentification rappelle aussi qu'une différence de temps de réponse peut révéler un compte : l'envoi de l'e-mail se fait donc après la réponse à l'utilisateur, dans les deux cas.
+- **Conséquences** : un modèle d'e-mail de plus dans le service d'envoi. Cet envoi compte dans le limiteur de débit des e-mails (section 5.1 du cahier) et dans le quota Mailjet.
+- **Revoir si** : ces e-mails sont utilisés pour harceler une adresse (renforcer la limite par adresse).
+- **Source** : [OWASP, Authentication Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html), consultée le 14/12/2026.
+
+### D-018 · Adresse e-mail non conservée au bannissement
+
+- **Contexte** : question 5 de l'issue #55. Au bannissement (RM12), l'adresse est effacée avec les autres données personnelles : la personne bannie peut se réinscrire avec la même adresse. La section 8.3 du cahier demandait aussi de confirmer l'e-mail envoyé aux joueurs dont la participation est supprimée.
+- **Options** :
+  - 1 : Ne rien conserver (règle actuelle). Respecte la minimisation des données (section 5.4 du cahier), mais permet la réinscription.
+  - 2 : Conserver une empreinte (hachage) de l'adresse dans une liste de blocage, pendant une durée fixée. Empêche la réinscription avec la même adresse, mais une empreinte d'adresse reste une donnée personnelle : il faut une nouvelle table, une durée de conservation justifiée (la CNIL demande une durée liée à la finalité) et une mention dans le registre des traitements. Une personne bannie peut de toute façon utiliser une autre adresse.
+  - 3 : Conserver l'adresse en clair. Même effet que l'option 2, avec plus de risque.
+- **Décision** : Option 1, et l'e-mail aux joueurs touchés par un bannissement est maintenu (RM12). Proposée le 14/12/2026 par le référent Back et API, à valider par l'équipe et le référent Données et sécurité.
+- **Raison** : le blocage d'une adresse se contourne avec une autre adresse, alors que sa conservation ajoute une donnée personnelle et une règle de durée à documenter. Pour un MVP de démonstration, le bénéfice ne justifie pas ce coût. L'e-mail aux joueurs est leur seule information sur la disparition de leur progression.
+- **Conséquences** : aucun changement du modèle de données ni de RM12. La réinscription reste une limite assumée.
+- **Revoir si** : des réinscriptions de comptes bannis sont constatées après une mise en service réelle (étudier l'option 2 avec le registre des traitements).
+- **Source** : [CNIL, les durées de conservation des données](https://cnil.fr/fr/les-durees-de-conservation-des-donnees), consultée le 14/12/2026.
 
 ## Qualité, CI/CD et documentation
 

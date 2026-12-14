@@ -15,4 +15,4 @@ Toute la documentation du projet est centralisée dans le dossier `docs/`.
 | Base de données | PostgreSQL | Stockage des données |
 | Conteneurisation | Docker | Lancement de l'ensemble du projet avec `docker compose up` |
 
-Les justifications de ces choix sont détaillées dans [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Les justifications de ces choix sont détaillées dans [ARCHITECTURE.md](ARCHITECTURE.md).

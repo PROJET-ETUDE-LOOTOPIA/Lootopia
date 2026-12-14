@@ -83,7 +83,7 @@ Le front-end ne porte pas les règles métier, la validation des étapes et la c
 - Les outils de test sont déjà configurés pour TypeScript dans le dépôt (voir la section 8).
 - Enfin, TypeScript est connu et plus ou moins maitrisé par tous les membres de l'équipe.
 
-**Point d'attention.** Le typage n'existe qu'à la compilation. Les données reçues par l'API restent à valider à l'exécution : le choix de la bibliothèque de validation est traité dans l'[issue #50](https://github.com/PROJET-ETUDE-LOOTOPIA/Lootopia/issues/50).
+**Point d'attention.** Le typage n'existe qu'à la compilation. Les données reçues par l'API restent à valider à l'exécution : elles sont validées avec Zod (voir 10.3).
 
 ### 4.2 React
 
@@ -151,7 +151,7 @@ Le front-end ne porte pas les règles métier, la validation des étapes et la c
 - La suppression en cascade est gérée par la base.
 - Gratuit, ouvert et disponible dans une image Docker officielle, ce qui répond à la contrainte d'un lancement en une commande.
 
-**Point d'attention.** L'outil d'accès à la base et l'outil de migrations ne sont pas encore choisis.
+**Point d'attention.** L'accès à la base et les migrations passent par Kysely (voir 10.2).
 
 ### 4.7 Docker
 
@@ -197,7 +197,7 @@ backend/
     │   │   ├── rateLimiter.ts
     │   │   └── errorHandler.ts
     │   ├── services/
-    │   │   ├── jwt.service.ts
+    │   │   ├── session.service.ts
     │   │   └── password.service.ts
     │   ├── types/
     │   │   ├── hunt.types.ts
@@ -366,6 +366,14 @@ Les critères communs à tous les choix viennent du dépôt et du cahier des cha
 - **Charge de l'équipe** : cinq personnes, environ 3 h par semaine chacune ([RACI](docs/cadrage/raci.md)), développement au jalon 3. Un outil simple à apprendre vaut mieux qu'un outil puissant mais long à maîtriser.
 - **Exigences du cahier des charges** : sécurité (5.1), documentation Swagger de l'API (5.5), reprise du code par une autre équipe (8.2), aucun service payant (8.2).
 - **Bibliothèque maintenue** : une version publiée récemment et une documentation à jour.
+
+| Besoin | Outil retenu | Section |
+| --- | --- | --- |
+| Garder l'utilisateur connecté | Session gardée par le serveur, `express-session` et store PostgreSQL | [10.1](#101-garder-lutilisateur-connecté--session-gardée-par-le-serveur) |
+| Lire et écrire en base, migrations | Kysely et `pg` | [10.2](#102-communiquer-avec-la-base-de-données--kysely) |
+| Vérifier les données reçues | Zod, et `zod-to-openapi` pour Swagger | [10.3](#103-vérifier-les-données-envoyées-par-lutilisateur--zod) |
+| Écrire les logs | Pino et `pino-http` | [10.4](#104-écrire-les-logs--pino) |
+| Tâches planifiées | `node-cron` | [10.5](#105-lancer-les-tâches-planifiées--node-cron) |
 
 Déclaration d'usage de l'IA : cette section a été préparée avec l'aide de Claude (Anthropic), qui a comparé les options et vérifié les versions et les sources citées. Le choix final a été relu et validé par le référent Back et API, conformément à la [politique d'usage de l'IA](docs/cadrage/politique-IA.md).
 

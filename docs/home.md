@@ -19,6 +19,7 @@ Sommaire de la documentation du projet.
 #### Règles des étapes d'une chasse au trésor
 
 - [Règle de l'étape QCM](conception/regles-etapes/qcm.md)
+- [Idées de types d'étapes](conception/regles-etapes/idees-etapes.md)
 
 ## CI
 

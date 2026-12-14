@@ -22,6 +22,10 @@ Seules les décisions de cadrage (périmètre, parcours, règles métier) y figu
   - [D-012 : Chasse par équipe confirmée hors périmètre](#d-012--chasse-par-équipe-confirmée-hors-périmètre)
 - [UX et Front](#ux-et-front)
 - [Back et API](#back-et-api)
+  - [D-019 : Durée maximale d'une chasse en fermeture](#d-019--durée-maximale-dune-chasse-en-fermeture)
+  - [D-020 : Fréquence de mise à jour du temps de jeu](#d-020--fréquence-de-mise-à-jour-du-temps-de-jeu)
+  - [D-021 : Brevo comme solution de remplacement de Mailjet](#d-021--brevo-comme-solution-de-remplacement-de-mailjet)
+  - [D-022 : Fréquence de la tâche de fermeture](#d-022--fréquence-de-la-tâche-de-fermeture)
 - [Données et sécurité](#données-et-sécurité)
   - [D-008 : Distinction suppression volontaire et bannissement](#d-008--distinction-suppression-volontaire-et-bannissement)
   - [D-013 : Retrait du journal des actions sensibles](#d-013--retrait-du-journal-des-actions-sensibles)
@@ -184,7 +188,54 @@ Aucune décision enregistrée pour l'instant.
 
 **Référent** : Alexis B. · **Suppléant** : Alexis C. Règles métier et API.
 
-Aucune décision enregistrée pour l'instant.
+### D-019 · Durée maximale d'une chasse en fermeture
+
+- **Contexte** : question 4 de l'issue #55. Une chasse passe en fermeture (`closing`) quand son organisateur supprime son compte (RM11) ou que sa date de fermeture est dépassée (RM15, D-014). Elle ne se ferme qu'à la fin de la dernière participation en cours. Si un joueur ne revient jamais, elle reste en fermeture pour toujours. Le modèle de données enregistre déjà la date d'entrée en fermeture (`closing_at`) et a un index pour retrouver ces chasses (`hunts_closing_idx`).
+- **Options** :
+  - 1 : Aucune limite (règle actuelle). Simple, mais des chasses restent ouvertes sans fin, avec des participations qui ne se terminent jamais.
+  - 2 : Fermeture forcée 7 jours après l'entrée en fermeture. Ferme vite, mais peut couper un joueur occasionnel.
+  - 3 : Fermeture forcée 30 jours après l'entrée en fermeture. Laisse largement le temps de finir une chasse, qui se joue en quelques étapes.
+- **Décision** : Option 3 : 30 jours après `closing_at`, la tâche planifiée passe la chasse à `closed`, quelle que soit la raison de sa fermeture. Les participations encore en cours restent enregistrées avec le statut « en cours » mais ne peuvent plus avancer. L'e-mail de prévenance (RM11) indique la date limite. Proposée le 14/12/2026 par le référent Back et API, à valider par l'équipe.
+- **Raison** : 30 jours laissent le temps de finir à un joueur qui ne joue pas tous les jours, tout en garantissant qu'aucune chasse ne reste en fermeture indéfiniment. La règle utilise des colonnes et un index qui existent déjà.
+- **Conséquences** : la tâche planifiée (D-022) traite aussi ces chasses. Le service de validation d'une étape refuse une réponse sur une chasse `closed`. RM11 et RM15 sont précisées dans le cahier des charges v1.5, la section 5 du modèle de données décrit la fermeture forcée.
+- **Revoir si** : des joueurs signalent avoir perdu une chasse en cours.
+
+### D-020 · Fréquence de mise à jour du temps de jeu
+
+- **Contexte** : question 6 de l'issue #55 (US-4.6, RM7). Le temps total est le temps passé à jouer. Le front envoie un signal régulier, et le serveur ajoute à `active_seconds` le temps écoulé depuis `last_activity_at`, sans dépasser un seuil d'inactivité. Il faut fixer l'intervalle entre deux signaux et ce seuil. Les navigateurs ralentissent les minuteurs des onglets cachés : Chrome ne les vérifie qu'une fois par seconde, puis une fois par minute après 5 minutes en arrière-plan.
+- **Options** :
+  - 1 : Un signal toutes les 15 s, seuil de 30 s. Précis, mais 4 requêtes par minute et par joueur.
+  - 2 : Un signal toutes les 30 s, seuil de 60 s. 2 requêtes par minute, un signal perdu ou en retard est toléré.
+  - 3 : Un signal toutes les 60 s, seuil de 120 s. Moins de requêtes, mais jusqu'à 2 minutes comptées en trop après un arrêt.
+- **Décision** : Option 2 : un signal toutes les 30 secondes pendant que l'écran de jeu est visible, et un seuil d'inactivité de 60 secondes. Le front n'envoie aucun signal quand la page est cachée et en envoie un dès qu'elle redevient visible. Proposée le 14/12/2026 par le référent Back et API, à valider par l'équipe.
+- **Raison** : l'erreur reste inférieure à une minute par interruption, la charge reste faible, et le seuil de deux intervalles absorbe un signal perdu sur un réseau mobile. Ne pas envoyer de signal quand la page est cachée évite de dépendre du ralentissement des minuteurs, et respecte US-4.6 (« le temps où je ne suis pas connecté à la chasse n'est pas compté »).
+- **Conséquences** : la route `POST /api/participations/{id}/heartbeat` applique ces valeurs. Le limiteur de débit refuse des signaux beaucoup plus fréquents. US-4.6 est précisée dans le cahier des charges v1.5.
+- **Revoir si** : le temps mesuré pendant les essais avec un tiers paraît faux.
+- **Source** : [Chrome, ralentissement des minuteurs dans Chrome 88](https://developer.chrome.com/blog/timer-throttling-in-chrome-88), consultée le 14/12/2026.
+
+### D-021 · Brevo comme solution de remplacement de Mailjet
+
+- **Contexte** : question 7 de l'issue #55. La section 5.3 du cahier demande de nommer une autre offre gratuite d'envoi d'e-mails avant la fin du jalon 2.
+- **Options** (offres vérifiées le 14/12/2026) :
+  - 1 : Brevo : 300 e-mails par jour sans limite de durée, données hébergées dans l'Union européenne, mention « Sent with Brevo » ajoutée aux e-mails.
+  - 2 : Resend : 3 000 e-mails par mois et 100 par jour, région d'envoi en Irlande disponible mais non confirmée pour l'offre gratuite.
+  - 3 : SendGrid : offre gratuite retirée en 2025.
+- **Décision** : Option 1. Proposée le 14/12/2026 par le référent Back et API, à valider par l'équipe.
+- **Raison** : quota quotidien supérieur à celui de Mailjet (200 par jour) et données dans l'UE, ce qui ne change rien à la section 5.4 du cahier.
+- **Conséquences** : comparaison détaillée et sources dans la section 7.1 d'`ARCHITECTURE.md`. Le service d'envoi lit le fournisseur et la clé dans les variables d'environnement pour qu'un changement reste une affaire de configuration. Section 5.3 du cahier mise à jour en v1.5.
+- **Revoir si** : l'offre gratuite de Brevo change (à revérifier avant la démonstration).
+
+### D-022 · Fréquence de la tâche de fermeture
+
+- **Contexte** : question 8 de l'issue #55. Une tâche planifiée ferme les chasses dont la date de fermeture est dépassée (RM15, D-014) et, depuis D-019, celles qui sont en fermeture depuis plus de 30 jours. La date de fermeture est saisie à la minute près, en heure de Paris (RM15). La recherche utilise des index partiels déjà prévus (`hunts_closes_at_idx`, `hunts_closing_idx`).
+- **Options** :
+  - 1 : Toutes les minutes. La chasse change de statut au plus une minute après sa date. Requêtes très légères grâce aux index partiels.
+  - 2 : Toutes les 5 minutes. Même logique, jusqu'à 5 minutes de retard.
+  - 3 : Une fois par heure ou par jour. Retard visible : la chasse resterait affichée comme ouverte après sa date.
+- **Décision** : Option 1 : toutes les minutes, avec `node-cron` (section 10.5 d'`ARCHITECTURE.md`). En complément, les services qui listent les chasses et qui créent une participation vérifient eux-mêmes `closes_at`, pour qu'aucun joueur ne puisse rejoindre une chasse après sa date pendant la minute qui précède le passage de la tâche (US-4.1). Proposée le 14/12/2026 par le référent Back et API, à valider par l'équipe.
+- **Raison** : la date est saisie à la minute près, une fréquence d'une minute suit donc cette précision. Le coût est négligeable grâce aux index partiels. La vérification directe dans les services rend la règle exacte sans dépendre de la tâche.
+- **Conséquences** : RM15 est précisée dans le cahier des charges v1.5, et la section 5 du modèle de données indique la fréquence.
+- **Revoir si** : le serveur passe à plusieurs instances (voir le « Revoir si » de la section 10.5 d'`ARCHITECTURE.md`).
 
 ## Données et sécurité
 
@@ -226,6 +277,7 @@ Aucune décision enregistrée pour l'instant.
 - **Raison** : la chasse doit sortir de la liste publique et refuser les nouveaux joueurs de façon cohérente avec le reste et distinguer explicitement, via `hunt_end_reason`, une fermeture par date (`closing_date_reached`) d'une fermeture par suppression de l'organisateur (`owner_deleted`) ou d'un bannissement (qui ne passe jamais par `closed`, la chasse étant supprimée).
 - **Conséquences** : ajout de la valeur `closing_date_reached` à l'énumération `hunt_end_reason` et d'un index `hunts_closes_at_idx` dans `schema.sql`. RM15 et US-3.7 précisent que la chasse entre en fermeture comme pour RM11. Contrairement à RM11, aucun e-mail n'est envoyé aux joueurs en cours, la date étant fixée par l'organisateur et connue à l'avance.
 - **Revoir si** : la fréquence de la tâche planifiée pose un problème.
+- **Précisée par** : D-019, qui limite la durée d'une fermeture à 30 jours, et D-022, qui fixe la fréquence de la tâche planifiée.
 
 ### D-015 · Connexion Google avec une adresse qui a déjà un compte
 

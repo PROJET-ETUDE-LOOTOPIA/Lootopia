@@ -22,6 +22,7 @@
   - [10.1 Garder l'utilisateur connecté](#101-garder-lutilisateur-connecté--session-gardée-par-le-serveur)
   - [10.2 Communiquer avec la base de données](#102-communiquer-avec-la-base-de-données--kysely)
   - [10.3 Vérifier les données envoyées](#103-vérifier-les-données-envoyées-par-lutilisateur--zod)
+  - [10.4 Écrire les logs](#104-écrire-les-logs--pino)
 - [11. Références](#11-références)
 
 ## 1. Objet et statut du document
@@ -469,6 +470,37 @@ Déclaration d'usage de l'IA : cette section a été préparée avec l'aide de C
 - Les messages d'erreur sont rédigés en français dans les schémas, sans information technique (TR-1).
 
 **Sources.** [Zod sur npm](https://www.npmjs.com/package/zod), [zod-to-openapi](https://github.com/asteasolutions/zod-to-openapi), versions et dates de publication lues sur npm le 14/12/2026.
+
+### 10.4 Écrire les logs : Pino
+
+**Besoin.** Depuis la décision [D-013](docs/cadrage/journal-des-decisions.md), un logging applicatif classique remplace le journal des actions sensibles. Il trace les événements techniques et les erreurs, **sans jamais inclure de mot de passe ni de réponse attendue** (5.1 du cahier des charges, v1.3 et suivantes). Le détail technique d'une erreur reste dans les logs et n'est jamais renvoyé à l'utilisateur (TR-1). Le projet tourne dans Docker (4.7).
+
+**Options étudiées.**
+
+| Option (version npm au 14/12/2026) | Avantages | Inconvénients | Adéquation à Lootopia |
+| --- | --- | --- | --- |
+| Pino (10.4) et `pino-http` (11.0) | Logs JSON sur la sortie standard, ce que Docker collecte sans réglage. Option `redact` qui masque ou retire des champs (par exemple `password`, `token`) avant l'écriture. `pino-http` journalise chaque requête Express. | Sortie JSON peu lisible à l'œil en développement (un outil d'affichage lisible existe, à installer en développement seulement). | Bonne : le masquage répond directement à la règle « jamais de mot de passe ni de réponse attendue ». |
+| Winston (3.19) | Très connu, nombreux « transports » (fichiers, services externes). | Plus de configuration pour un besoin simple. Masquage des champs à écrire soi-même. Dernière version publiée en décembre 2025. | Moyenne. |
+| `console.log` | Rien à installer. | Pas de niveaux de log, pas de format structuré, pas de masquage : facile d'écrire un mot de passe par erreur. | Faible. |
+
+**Choix retenu : Pino, avec `pino-http` pour les requêtes.**
+
+**Pourquoi.**
+
+- L'option `redact` permet de déclarer une fois pour toutes les champs à ne jamais écrire (`password`, `newPassword`, `token`, `expectedAnswer`, cookies de session) : la règle de la section 5.1 devient une configuration testable, au lieu d'une vigilance de chaque développeur.
+- Les logs vont sur la sortie standard en JSON, ce qui suit le fonctionnement de Docker (`docker compose logs`) sans fichier à gérer.
+- Une seule bibliothèque pour les logs applicatifs et les logs de requêtes.
+
+**Pourquoi pas les autres.** Winston demande plus de configuration et n'offre pas ce masquage tel quel. `console.log` ne permet ni niveaux ni masquage.
+
+**Conséquences.**
+
+- Un logger unique est créé dans `shared/` et utilisé partout. Les chemins à masquer sont fixés au démarrage, jamais construits à partir d'une saisie utilisateur (recommandation de la documentation de Pino).
+- Le middleware d'erreur (`errorHandler.ts`, section 5) écrit le détail de l'erreur dans les logs et renvoie seulement le format commun d'erreur.
+- Une revue ciblée vérifie, à chaque PR qui touche les logs, l'absence de mot de passe et de réponse attendue ([politique d'usage de l'IA](docs/cadrage/politique-IA.md), section 4).
+- Point à fixer avec le référent Données et sécurité : la liste exacte des champs exclus (point S13 du document de sécurité).
+
+**Sources.** [Pino, redaction](https://unpkg.com/pino@10.4.0/docs/redaction.md), [Pino sur npm](https://www.npmjs.com/package/pino), [Winston sur npm](https://www.npmjs.com/package/winston), versions et dates de publication lues sur npm le 14/12/2026.
 
 ## 11. Références
 

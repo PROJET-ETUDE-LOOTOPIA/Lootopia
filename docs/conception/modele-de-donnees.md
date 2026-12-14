@@ -343,13 +343,21 @@ Plus tard, quand la dernière participation en cours d'une chasse `closing` se t
 
 L'identifiant du compte banni reste dans les signalements qui le visaient. Comme l'adresse e-mail n'est plus conservée, la personne bannie peut se réinscrire avec la même adresse. C'est une conséquence de l'anonymisation.
 
-**Fermeture par date de fermeture atteinte (RM15)**, par une tâche planifiée (fréquence à définir, l'index `hunts_closes_at_idx` sert à cette recherche) :
+**Fermeture par date de fermeture atteinte (RM15)**, par une tâche planifiée qui tourne toutes les minutes ([D-022](../cadrage/journal-des-decisions.md#d-022--fréquence-de-la-tâche-de-fermeture), l'index `hunts_closes_at_idx` sert à cette recherche) :
 
 1. Sélectionner les chasses `published` dont `closes_at` est dépassé.
 2. Pour chacune, relever ses participations en cours.
 3. Passer la chasse à `closing` (avec `end_reason = closing_date_reached` et `closing_at` à l'heure du traitement) s'il en reste, ou directement à `closed` (avec `closed_at`) sinon.
 
 Contrairement à la suppression volontaire, aucun e-mail n'est envoyé car la date de fermeture était fixée par l'Organisateur et connue à l'avance des joueurs. Comme pour la suppression volontaire, le passage ultérieur de `closing` à `closed` est pris en charge par le service de validation d'étape quand la dernière participation en cours se termine (RM7), quel que soit `end_reason`.
+
+**Fermeture forcée après 30 jours en fermeture (RM11, RM15, [D-019](../cadrage/journal-des-decisions.md#d-019--durée-maximale-dune-chasse-en-fermeture))**, par la même tâche planifiée :
+
+1. Sélectionner les chasses `closing` dont `closing_at` date de plus de 30 jours (l'index `hunts_closing_idx` sert à cette recherche).
+2. Les passer à `closed` et renseigner `closed_at`. `end_reason` ne change pas.
+3. Les participations encore `in_progress` restent enregistrées telles quelles : elles ne peuvent plus avancer, car le service de validation d'étape refuse une réponse sur une chasse `closed`.
+
+Cette règle n'ajoute aucune colonne : `closing_at` et `hunts_closing_idx` existent déjà.
 
 ## 6. Règles de l'application
 
@@ -365,7 +373,5 @@ Ces règles ne s'expriment pas simplement en base mais aussi par les services :
 
 ## 7. Points à définir
 
-- Durée maximale d'une chasse `closing` si un joueur ne termine jamais ([issue #55](https://github.com/PROJET-ETUDE-LOOTOPIA/Lootopia/issues/55), question 4)
-- Fréquence de la tâche planifiée qui détecte les dates de fermeture dépassées ([issue #55](https://github.com/PROJET-ETUDE-LOOTOPIA/Lootopia/issues/55), question 8)
 - Stockage des sessions : aucune table ne les représente pour l'instant. Il dépend du choix entre session gardée par le serveur et jeton ([issue #50](https://github.com/PROJET-ETUDE-LOOTOPIA/Lootopia/issues/50)), alors que la suppression de compte (section 5, étape 6) et la réinitialisation du mot de passe (US-1.6) doivent fermer les sessions d'un compte
 - Types d'étape : l'étape QCM décrite dans `regles-etapes/qcm.md` (branche `docs/maquettes`) n'est pas représentée. Ce qu'elle changerait est décrit dans la section 11 du document des [routes de l'API](api.md)

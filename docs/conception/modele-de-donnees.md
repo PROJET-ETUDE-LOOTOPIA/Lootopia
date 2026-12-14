@@ -149,6 +149,131 @@ classDiagram
 | `badges` | Badge de complétion | Table dédiée, une ligne par participation et par code.. | US-5.1 |
 | `reports` | Signalement | Une cible, chasse ou compte. Motif obligatoire. | US-7.1, US-7.2 |
 
+### 3.1 Dictionnaire des données
+
+Cette section liste chaque colonne de [schema.sql](../../deploiement/sql/schema.sql), avec son type, si elle peut être nulle, sa valeur par défaut et les contraintes qui la concernent. Elle sert de référence pour écrire les services et les routes de l'[API](api.md).
+
+#### `users`
+
+| Colonne | Type | Nul | Défaut | Contraintes et rôle |
+| --- | --- | --- | --- | --- |
+| `id` | `uuid` | Non | `gen_random_uuid()` | Clé primaire. Identifiant non personnel conservé après une suppression ou un bannissement. |
+| `email` | `text` | Oui | | Unique sans tenir compte de la casse (`users_email_unique` sur `lower(email)`). Obligatoire si le compte est actif. |
+| `pseudo` | `text` | Oui | | Obligatoire si le compte est actif. Unicité non décidée (issue #55, question 2). |
+| `password_hash` | `text` | Oui | | Hachage du mot de passe, nul pour un compte Google. |
+| `google_subject` | `text` | Oui | | Identifiant du compte chez Google, unique. |
+| `account_type` | `account_type` | Non | `user` | `user` ou `admin`. Jamais choisi à l'inscription. |
+| `status` | `account_status` | Non | `active` | `active`, `deleted` ou `banned`. |
+| `email_verified_at` | `timestamptz` | Oui | | Date de confirmation de l'e-mail (US-1.5). |
+| `created_at` | `timestamptz` | Non | `now()` | Date de création du compte. |
+| `deleted_at` | `timestamptz` | Oui | | Renseignée si et seulement si le statut est `deleted`. |
+| `banned_at` | `timestamptz` | Oui | | Renseignée si et seulement si le statut est `banned`. |
+
+Contraintes de table :
+
+- `users_active_identity` : un compte actif a un e-mail, un pseudo, et un mot de passe ou un identifiant Google.
+- `users_inactive_no_personal_data` : un compte supprimé ou banni n'a plus ni e-mail, ni pseudo, ni mot de passe, ni identifiant Google.
+- `users_status_dates` : `deleted_at` et `banned_at` suivent le statut.
+
+#### `auth_tokens`
+
+| Colonne | Type | Nul | Défaut | Contraintes et rôle |
+| --- | --- | --- | --- | --- |
+| `id` | `uuid` | Non | `gen_random_uuid()` | Clé primaire. |
+| `user_id` | `uuid` | Non | | Compte concerné, supprimé avec lui (`ON DELETE CASCADE`). |
+| `purpose` | `token_purpose` | Non | | `email_confirmation` ou `password_reset`. |
+| `token_hash` | `text` | Non | | Hachage du jeton, unique. Le jeton en clair n'existe que dans le lien envoyé. |
+| `expires_at` | `timestamptz` | Non | | Date d'expiration. Durée non décidée (point S7 du document de sécurité). |
+| `used_at` | `timestamptz` | Oui | | Date d'utilisation, pour l'usage unique. |
+| `created_at` | `timestamptz` | Non | `now()` | Date de création. |
+
+Index : `auth_tokens_user_idx` sur (`user_id`, `purpose`).
+
+#### `hunts`
+
+| Colonne | Type | Nul | Défaut | Contraintes et rôle |
+| --- | --- | --- | --- | --- |
+| `id` | `uuid` | Non | `gen_random_uuid()` | Clé primaire. |
+| `owner_id` | `uuid` | Non | | Organisateur (`users.id`). Jamais nul, même après suppression du compte. |
+| `title` | `text` | Non | | 3 à 100 caractères (`hunts_title_length`). |
+| `description` | `text` | Non | `''` | 1 000 caractères au plus (`hunts_description_length`). |
+| `status` | `hunt_status` | Non | `draft` | `draft`, `published`, `closing` ou `closed`. |
+| `visibility` | `hunt_visibility` | Non | `public` | `public` ou `private`. |
+| `invitation_code` | `char(6)` | Oui | | 6 lettres majuscules ou chiffres (`hunts_invitation_code_format`), unique, présent si et seulement si la chasse est privée (`hunts_private_has_code`). |
+| `closes_at` | `timestamptz` | Oui | | Date de fermeture optionnelle (RM15). |
+| `published_at` | `timestamptz` | Oui | | Obligatoire dès que la chasse n'est plus en brouillon (`hunts_published_date`). |
+| `closing_at` | `timestamptz` | Oui | | Date d'entrée en fermeture. |
+| `closed_at` | `timestamptz` | Oui | | Renseignée si et seulement si le statut est `closed` (`hunts_closed_date`). |
+| `end_reason` | `hunt_end_reason` | Oui | | `owner_deleted` ou `closing_date_reached`. Avec `closing_at`, renseignée si et seulement si le statut est `closing` ou `closed` (`hunts_ending_fields`). |
+| `created_at` | `timestamptz` | Non | `now()` | Date de création. |
+| `updated_at` | `timestamptz` | Non | `now()` | Date de dernière modification. |
+
+Index : `hunts_owner_idx` (mes chasses), `hunts_public_list_idx` (liste publique), `hunts_closing_idx` (chasses en fermeture), `hunts_closes_at_idx` (tâche de fermeture par date), `hunts_invitation_code_unique`.
+
+#### `steps`
+
+| Colonne | Type | Nul | Défaut | Contraintes et rôle |
+| --- | --- | --- | --- | --- |
+| `id` | `uuid` | Non | `gen_random_uuid()` | Clé primaire. |
+| `hunt_id` | `uuid` | Non | | Chasse, supprimée avec elle (`ON DELETE CASCADE`). |
+| `position` | `integer` | Non | | Au moins 1 (`steps_position_positive`), unique par chasse (`steps_position_unique`, vérifiée en fin de transaction pour permettre le réordonnancement). |
+| `title` | `text` | Non | | Titre de l'étape (US-3.2). |
+| `instruction` | `text` | Non | | Consigne : indice ou énigme. |
+| `expected_answer` | `text` | Non | | Réponse attendue en clair. Ne sort jamais de l'API (RM6). |
+| `expected_answer_normalized` | `text` | Non | | Forme normalisée utilisée pour la comparaison (RM9). |
+| `created_at` | `timestamptz` | Non | `now()` | Date de création. |
+
+#### `participations`
+
+| Colonne | Type | Nul | Défaut | Contraintes et rôle |
+| --- | --- | --- | --- | --- |
+| `id` | `uuid` | Non | `gen_random_uuid()` | Clé primaire. |
+| `hunt_id` | `uuid` | Non | | Chasse, supprimée avec elle (`ON DELETE CASCADE`). |
+| `player_id` | `uuid` | Non | | Joueur (`users.id`). Unique avec `hunt_id` (`participations_one_per_player`, RM2). |
+| `status` | `participation_status` | Non | `in_progress` | `in_progress` ou `completed`. |
+| `last_validated_position` | `integer` | Non | `0` | Position de la dernière étape validée, 0 si aucune, jamais négative. |
+| `started_at` | `timestamptz` | Non | `now()` | Date à laquelle le joueur a rejoint la chasse. |
+| `completed_at` | `timestamptz` | Oui | | Renseignée si et seulement si le statut est `completed` (`participations_completed_date`). |
+| `active_seconds` | `integer` | Non | `0` | Temps de jeu en secondes (RM7), jamais négatif. |
+| `last_activity_at` | `timestamptz` | Non | `now()` | Dernier signal de jeu reçu, sert au calcul de `active_seconds` (US-4.6). |
+| `closure_notified_at` | `timestamptz` | Oui | | Date d'envoi de l'e-mail de prévenance de fermeture (RM11). |
+
+Index : `participations_player_idx` (mes participations), `participations_hunt_status_idx` (suivi Organisateur et fermeture).
+
+#### `attempts`
+
+| Colonne | Type | Nul | Défaut | Contraintes et rôle |
+| --- | --- | --- | --- | --- |
+| `id` | `uuid` | Non | `gen_random_uuid()` | Clé primaire. |
+| `participation_id` | `uuid` | Non | | Participation, supprimée avec elle. |
+| `step_id` | `uuid` | Non | | Étape tentée, supprimée avec elle. |
+| `attempted_at` | `timestamptz` | Non | `now()` | Date de la tentative. |
+| `is_correct` | `boolean` | Non | | Résultat. La saisie du joueur n'est jamais stockée. |
+
+Index : `attempts_participation_idx` sur (`participation_id`, `step_id`).
+
+#### `badges`
+
+| Colonne | Type | Nul | Défaut | Contraintes et rôle |
+| --- | --- | --- | --- | --- |
+| `id` | `uuid` | Non | `gen_random_uuid()` | Clé primaire. |
+| `participation_id` | `uuid` | Non | | Participation, supprimée avec elle. |
+| `code` | `text` | Non | `completion` | Type de badge. Un seul badge par participation et par code (`badges_one_per_code`). |
+| `awarded_at` | `timestamptz` | Non | `now()` | Date d'attribution. |
+
+#### `reports`
+
+| Colonne | Type | Nul | Défaut | Contraintes et rôle |
+| --- | --- | --- | --- | --- |
+| `id` | `uuid` | Non | `gen_random_uuid()` | Clé primaire. |
+| `reporter_id` | `uuid` | Non | | Auteur du signalement (`users.id`). |
+| `target_hunt_id` | `uuid` | Oui | | Chasse signalée, signalement supprimé avec elle. |
+| `target_user_id` | `uuid` | Oui | | Compte signalé. |
+| `reason` | `text` | Non | | Motif, jamais vide (`reports_reason_not_blank`). |
+| `created_at` | `timestamptz` | Non | `now()` | Date du signalement. |
+
+Contrainte de table : `reports_one_target`, exactement une cible (chasse ou compte). Index : `reports_created_idx` (liste Admin, du plus récent au plus ancien).
+
 ## 4. Diagrammes d'états
 
 ### 4.1 Chasse

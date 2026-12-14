@@ -49,6 +49,9 @@ classDiagram
         +account_type : account_type
         +status : account_status
         +email_verified_at : timestamptz [0..1]
+        +created_at : timestamptz
+        +deleted_at : timestamptz [0..1]
+        +banned_at : timestamptz [0..1]
     }
     class Hunts {
         +id : uuid
@@ -58,32 +61,41 @@ classDiagram
         +visibility : hunt_visibility
         +invitation_code : char6 [0..1]
         +closes_at : timestamptz [0..1]
+        +published_at : timestamptz [0..1]
         +closing_at : timestamptz [0..1]
         +closed_at : timestamptz [0..1]
         +end_reason : hunt_end_reason [0..1]
+        +created_at : timestamptz
+        +updated_at : timestamptz
     }
     class Steps {
         +id : uuid
         +position : int
+        +title : text
         +instruction : text
         +expected_answer : text
         +expected_answer_normalized : text
+        +created_at : timestamptz
     }
     class Participations {
         +id : uuid
         +status : participation_status
         +last_validated_position : int
-        +active_seconds : int
+        +started_at : timestamptz
         +completed_at : timestamptz [0..1]
+        +active_seconds : int
+        +last_activity_at : timestamptz
         +closure_notified_at : timestamptz [0..1]
     }
     class Attempts {
         +id : uuid
+        +attempted_at : timestamptz
         +is_correct : boolean
     }
     class Badges {
         +id : uuid
         +code : text
+        +awarded_at : timestamptz
     }
     class AuthTokens {
         +id : uuid
@@ -91,10 +103,12 @@ classDiagram
         +token_hash : text
         +expires_at : timestamptz
         +used_at : timestamptz [0..1]
+        +created_at : timestamptz
     }
     class Reports {
         +id : uuid
         +reason : text
+        +created_at : timestamptz
     }
 
     Hunts "1" *-- "1..*" Steps : contient

@@ -23,6 +23,7 @@
   - [10.2 Communiquer avec la base de données](#102-communiquer-avec-la-base-de-données--kysely)
   - [10.3 Vérifier les données envoyées](#103-vérifier-les-données-envoyées-par-lutilisateur--zod)
   - [10.4 Écrire les logs](#104-écrire-les-logs--pino)
+  - [10.5 Lancer les tâches planifiées](#105-lancer-les-tâches-planifiées--node-cron)
 - [11. Références](#11-références)
 
 ## 1. Objet et statut du document
@@ -501,6 +502,24 @@ Déclaration d'usage de l'IA : cette section a été préparée avec l'aide de C
 - Point à fixer avec le référent Données et sécurité : la liste exacte des champs exclus (point S13 du document de sécurité).
 
 **Sources.** [Pino, redaction](https://unpkg.com/pino@10.4.0/docs/redaction.md), [Pino sur npm](https://www.npmjs.com/package/pino), [Winston sur npm](https://www.npmjs.com/package/winston), versions et dates de publication lues sur npm le 14/12/2026.
+
+### 10.5 Lancer les tâches planifiées : node-cron
+
+Ce choix n'est pas listé dans l'issue #50, mais il en découle : le modèle de données (section 5) prévoit une tâche planifiée qui ferme les chasses dont la date de fermeture est dépassée (RM15, D-014), et l'issue [#55](https://github.com/PROJET-ETUDE-LOOTOPIA/Lootopia/issues/55) (questions 4 et 8) en fixe la fréquence.
+
+**Options étudiées.**
+
+| Option (version npm au 14/12/2026) | Avantages | Inconvénients | Adéquation à Lootopia |
+| --- | --- | --- | --- |
+| `node-cron` (4.6) | Planification par expression cron dans le processus du serveur, rien d'autre à installer. | Si plusieurs instances du serveur tournent, la tâche tourne dans chacune. | Bonne : le MVP ne lance qu'une instance du serveur. La tâche fait des mises à jour sans risque si elle tourne deux fois (elle ne touche que les chasses encore `published` ou `closing`). |
+| `pg-boss` (12.42) | File de tâches stockée dans PostgreSQL. Plusieurs instances ne lancent jamais deux fois la même occurrence. | Ajoute ses propres tables et un fonctionnement de file à apprendre. Granularité d'une minute. | Moyenne : utile à plusieurs serveurs, inutile pour le MVP. |
+| Cron du système ou conteneur dédié | Indépendant du serveur Node. | Configuration en plus dans Docker, et code métier à appeler depuis l'extérieur. | Faible. |
+
+**Choix retenu : `node-cron`**, dans le serveur, avec une seule fonction par tâche, dans un service dédié (une règle, un service, section 5).
+
+**Revoir si** le serveur doit tourner en plusieurs instances : passer alors à `pg-boss`, qui évite les doublons.
+
+**Sources.** [pg-boss, planification](https://pgboss.io/api/scheduling), [node-cron sur npm](https://www.npmjs.com/package/node-cron), versions lues sur npm le 14/12/2026.
 
 ## 11. Références
 

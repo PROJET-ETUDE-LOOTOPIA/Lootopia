@@ -16,6 +16,7 @@
 - [5. Organisation du code côté backend](#5-organisation-du-code-côté-backend)
 - [6. Organisation du code côté frontend](#6-organisation-du-code-côté-frontend)
 - [7. Services externes](#7-services-externes)
+  - [7.1 Solution de remplacement de Mailjet](#71-solution-de-remplacement-de-mailjet--brevo)
 - [8. Outils de test déjà en place](#8-outils-de-test-déjà-en-place)
 - [9. Outillage CI et qualité](#9-outillage-ci-et-qualité)
 - [10. Choix techniques complémentaires](#10-choix-techniques-complémentaires)
@@ -331,6 +332,23 @@ frontend/
 | Google | Connexion par compte Google (OAuth) | Facilité de connexion pour les utilisateurs et sécurité gérée par google | La connexion par e-mail et mot de passe reste disponible, aucune solution de remplacement n'est nécessaire. |
 
 Conditions de mise en oeuvre retenues pour Mailjet : clé d'API dans une variable d'environnement, permissions réduites à l'envoi, authentification à deux facteurs sur le compte. Les identifiants OAuth Google ne sont jamais fournis à l'IA (politique d'usage de l'IA).
+
+### 7.1 Solution de remplacement de Mailjet : Brevo
+
+Le cahier des charges (5.3) demande de nommer une autre offre gratuite d'envoi d'e-mails, au cas où Mailjet deviendrait inutilisable (question 7 de l'[issue #55](https://github.com/PROJET-ETUDE-LOOTOPIA/Lootopia/issues/55)). Offres vérifiées le 14/12/2026 sur les pages officielles :
+
+| Service | Offre gratuite | Hébergement des données | Adéquation à Lootopia |
+| --- | --- | --- | --- |
+| Mailjet (service actuel) | 200 e-mails par jour, 6 000 par mois, API et SMTP inclus | Centres de données situés exclusivement dans l'Union européenne (page sécurité de Mailjet), ce qui confirme le point « à vérifier » de la section 5.4 du cahier | Service retenu |
+| Brevo | 300 e-mails par jour, sans limite de durée. Au-delà, jusqu'à 1 000 e-mails transactionnels sont mis en file d'attente. Mention « Sent with Brevo » dans chaque e-mail | Serveurs de base de données tous situés dans l'Union européenne (OVH en France et en Allemagne, Google Cloud en Belgique) | **Bonne** : quota supérieur à Mailjet, données dans l'UE comme Mailjet |
+| Resend | 3 000 e-mails par mois, 100 par jour | Région d'envoi en Irlande disponible, mais la page ne dit pas si elle est ouverte à l'offre gratuite | Moyenne : quota quotidien inférieur et hébergement UE non confirmé pour l'offre gratuite |
+| SendGrid | Offre gratuite retirée en 2025, remplacée par un essai de 60 jours | Non étudié | Écarté : n'est plus gratuit |
+
+**Choix retenu : Brevo**, parce que son offre gratuite couvre au moins le même volume quotidien que Mailjet et que ses données restent dans l'Union européenne, ce qui ne change rien à la section 5.4 du cahier des charges (sous-traitant à inscrire au registre des traitements). Le principal inconvénient est la mention « Sent with Brevo » ajoutée à chaque e-mail, acceptable pour une démonstration.
+
+**Pour que le remplacement reste simple**, le service d'envoi (`email.service.ts`, section 5) passe par un seul point d'entrée, et l'adresse du serveur d'envoi et la clé sont lues dans les variables d'environnement. Changer de fournisseur revient alors à changer ces variables, puis à refaire les réglages de sécurité de la section 5.1 du cahier (clé limitée à l'envoi, suivi des clics désactivé, double authentification sur le compte).
+
+**Sources.** [Mailjet, tarifs](https://www.mailjet.com/pricing/), [Mailjet, sécurité des données](https://www.mailjet.com/fr/products/data-security-and-privacy/), [Brevo, limites de l'offre gratuite](https://help.brevo.com/hc/en-us/articles/208580669), [Brevo, emplacement des données](https://help.brevo.com/hc/en-us/articles/360001005510), [Resend, tarifs](https://resend.com/docs/knowledge-base/what-is-resend-pricing), [Resend, régions](https://resend.com/docs/dashboard/domains/regions), [Twilio SendGrid, fin de l'offre gratuite](https://www.twilio.com/en-us/changelog/sendgrid-free-plan). Ces offres changent souvent : à revérifier avant la démonstration.
 
 ## 8. Outils de test déjà en place
 

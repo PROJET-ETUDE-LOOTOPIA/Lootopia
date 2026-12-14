@@ -18,7 +18,9 @@
 - [7. Services externes](#7-services-externes)
 - [8. Outils de test déjà en place](#8-outils-de-test-déjà-en-place)
 - [9. Outillage CI et qualité](#9-outillage-ci-et-qualité)
-- [10. Références](#10-références)
+- [10. Choix techniques complémentaires](#10-choix-techniques-complémentaires)
+  - [10.1 Garder l'utilisateur connecté](#101-garder-lutilisateur-connecté--session-gardée-par-le-serveur)
+- [11. Références](#11-références)
 
 ## 1. Objet et statut du document
 
@@ -348,7 +350,59 @@ Les tests s'exécutent par `npm test` à la racine. Le détail se trouve dans [S
 | lint-staged | Lance ESLint et Prettier sur les seuls fichiers indexés, depuis le hook `pre-commit` | [Lint et formatage avant commit](docs/ci/hooks.md#lint-et-formatage-avant-commit) |
 | SonarQube | Analyse de la qualité et de la sécurité du code à chaque PR vers `develop` ou `main` (workflow `sonar.yml`). Quality Gate temporairement non bloquant | [Sonar](docs/ci/pipelines.md#sonar) |
 
-## 10. Références
+## 10. Choix techniques complémentaires
+
+Cette section répond à l'[issue #50](https://github.com/PROJET-ETUDE-LOOTOPIA/Lootopia/issues/50). La stack de base (sections 4.1 à 4.7) ne disait pas encore comment le serveur garde un utilisateur connecté, parle à la base de données, vérifie les données reçues, écrit ses logs et lance ses tâches planifiées.
+
+Pour chaque choix : le besoin, les options étudiées, l'outil retenu, pourquoi, et pourquoi les autres n'ont pas été retenus. Les versions et les offres ont été vérifiées le 14/12/2026 sur npm et sur la documentation officielle de chaque outil (liens dans chaque sous-section). Elles sont à revérifier avant le jalon 3.
+
+Les critères communs à tous les choix viennent du dépôt et du cahier des charges :
+
+- **Cohérence avec l'existant** : TypeScript partout (4.1), Express (4.5), PostgreSQL (4.6), et le schéma déjà écrit dans `deploiement/sql/schema.sql` (branche `docs/modele-de-donnees`), qui utilise des énumérations, des contraintes `CHECK`, des index partiels et une contrainte d'unicité différée.
+- **Charge de l'équipe** : cinq personnes, environ 3 h par semaine chacune ([RACI](docs/cadrage/raci.md)), développement au jalon 3. Un outil simple à apprendre vaut mieux qu'un outil puissant mais long à maîtriser.
+- **Exigences du cahier des charges** : sécurité (5.1), documentation Swagger de l'API (5.5), reprise du code par une autre équipe (8.2), aucun service payant (8.2).
+- **Bibliothèque maintenue** : une version publiée récemment et une documentation à jour.
+
+Déclaration d'usage de l'IA : cette section a été préparée avec l'aide de Claude (Anthropic), qui a comparé les options et vérifié les versions et les sources citées. Le choix final a été relu et validé par le référent Back et API, conformément à la [politique d'usage de l'IA](docs/cadrage/politique-IA.md).
+
+### 10.1 Garder l'utilisateur connecté : session gardée par le serveur
+
+**Besoin.** La session doit être sécurisée et expirer, la déconnexion doit l'invalider (US-1.2). Toutes les sessions d'un compte doivent être fermées après la réinitialisation du mot de passe (US-1.6), la suppression du compte (US-1.4, modèle de données section 5) et le bannissement (US-7.3). La connexion avec Google doit fonctionner (US-1.1).
+
+**Options étudiées.**
+
+| Option | Avantages | Inconvénients | Adéquation à Lootopia |
+| --- | --- | --- | --- |
+| Session gardée par le serveur, en base PostgreSQL, identifiant dans un cookie `HttpOnly` (`express-session` et un store PostgreSQL) | Fermer une session ou toutes celles d'un compte revient à supprimer des lignes en base. Le cookie `HttpOnly` n'est pas lisible par JavaScript. Pas de nouveau service : la base existe déjà. | Une lecture en base à chaque requête. Le stockage des sessions doit être ajouté au modèle de données. | Bonne : répond directement à US-1.4, US-1.6 et US-7.3. La charge d'un MVP de démonstration est faible. |
+| Jeton JWT gardé par le navigateur | Aucune lecture en base pour vérifier le jeton. Adapté à plusieurs serveurs ou à une application mobile native. | Un jeton reste valable jusqu'à son expiration. Pour le révoquer, il faut une liste de jetons révoqués en base, ce qui fait perdre l'intérêt d'un jeton sans état. Stocké dans le navigateur, il est exposé si le jeton est lisible par JavaScript. | Faible : Lootopia n'a qu'un serveur et pas d'application native (section 1.3 du cahier), et doit révoquer des sessions. |
+| Jeton JWT court et jeton de renouvellement stocké en base | Révocation possible en supprimant le jeton de renouvellement. | Deux jetons, une route de renouvellement, une rotation à gérer : plus de code et plus de cas d'erreur. Les jetons courts restent valables quelques minutes après la révocation. | Moyenne : fonctionne, mais plus complexe que la session pour le même résultat. |
+| Bibliothèque complète d'authentification (par exemple Passport avec une stratégie Google) | Beaucoup de stratégies de connexion prêtes. | Ajoute une couche à apprendre. `passport` n'a pas publié de version depuis janvier 2025 et `passport-google-oauth20` depuis avril 2023 (npm, consulté le 14/12/2026). | Faible : Lootopia n'a que deux modes de connexion. |
+
+**Choix retenu : session gardée par le serveur, stockée dans PostgreSQL, avec `express-session` (1.19.0).**
+
+**Pourquoi.**
+
+- La fiche OWASP sur les JWT explique qu'une liste de révocation rend les sessions « avec état », ce qui peut annuler l'intérêt du JWT, et suggère dans ce cas d'utiliser plutôt des sessions côté serveur. Or US-1.4, US-1.6 et US-7.3 imposent de fermer toutes les sessions d'un compte.
+- Le front appelle l'API sur la même origine (`/api`, relayé par Vite en développement, voir 4.2) : un cookie suffit, sans configuration CORS ni jeton à stocker dans le navigateur.
+- La connexion Google reste simple : le serveur vérifie le jeton d'identité Google avec la bibliothèque officielle `google-auth-library` (11.4.0), puis ouvre une session comme pour une connexion par mot de passe.
+
+**Réglages prévus.**
+
+- Cookie `HttpOnly`, `Secure` (HTTPS, déjà exigé par la PWA, voir 4.3) et `SameSite=Lax`.
+- Expiration de la session et durée exacte : à fixer avec le point S4 du document de sécurité.
+- Nouvel identifiant de session à chaque connexion (`regenerate`), pour éviter la fixation de session.
+- Store : `connect-pg-simple` (10.0.0) est le store PostgreSQL cité par la documentation d'`express-session`. Sa dernière version date de septembre 2024 : si elle pose problème, le store peut être écrit dans le projet, car `express-session` n'attend que quelques méthodes (`get`, `set`, `destroy`).
+- Fermer toutes les sessions d'un compte : l'identifiant du compte est enregistré dans la session, ce qui permet de supprimer toutes les lignes de ce compte en une requête.
+
+**Conséquences.**
+
+- Le modèle de données et `schema.sql` doivent ajouter la table des sessions (point « Stockage des sessions » de la section 7 du modèle de données). À faire avec le référent Données et sécurité.
+- Le fichier `jwt.service.ts` de l'arborescence de la section 5 est remplacé par un service de session.
+- Les routes de connexion de [docs/conception/api.md](docs/conception/api.md) (A4 et A5) transmettent la session par cookie.
+
+**Sources.** [OWASP, JSON Web Token Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_Cheat_Sheet), [OWASP, Session Management Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html), [express-session sur npm](https://www.npmjs.com/package/express-session), [Google, vérifier le jeton d'identité côté serveur](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token).
+
+## 11. Références
 
 - [Cahier des charges](docs/cadrage/cahier-des-charges.md)
 - [Journal des décisions](docs/cadrage/journal-des-decisions.md)

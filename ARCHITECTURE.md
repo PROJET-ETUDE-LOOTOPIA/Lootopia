@@ -20,6 +20,7 @@
 - [9. Outillage CI et qualité](#9-outillage-ci-et-qualité)
 - [10. Choix techniques complémentaires](#10-choix-techniques-complémentaires)
   - [10.1 Garder l'utilisateur connecté](#101-garder-lutilisateur-connecté--session-gardée-par-le-serveur)
+  - [10.2 Communiquer avec la base de données](#102-communiquer-avec-la-base-de-données--kysely)
 - [11. Références](#11-références)
 
 ## 1. Objet et statut du document
@@ -401,6 +402,41 @@ Déclaration d'usage de l'IA : cette section a été préparée avec l'aide de C
 - Les routes de connexion de [docs/conception/api.md](docs/conception/api.md) (A4 et A5) transmettent la session par cookie.
 
 **Sources.** [OWASP, JSON Web Token Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_Cheat_Sheet), [OWASP, Session Management Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html), [express-session sur npm](https://www.npmjs.com/package/express-session), [Google, vérifier le jeton d'identité côté serveur](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token).
+
+### 10.2 Communiquer avec la base de données : Kysely
+
+**Besoin.** Lire et écrire dans PostgreSQL depuis le code TypeScript, faire chaque suppression de compte, bannissement et fermeture de chasse dans une seule transaction (modèle de données, section 5), et faire évoluer la structure de la base par des migrations versionnées. Le schéma est déjà écrit en SQL (`schema.sql`) avec des énumérations, des contraintes `CHECK`, des index partiels (`WHERE ...`) et une contrainte d'unicité `DEFERRABLE INITIALLY DEFERRED` sur la position des étapes.
+
+**Options étudiées.**
+
+| Option (version npm au 14/12/2026) | Avantages | Inconvénients | Adéquation à Lootopia |
+| --- | --- | --- | --- |
+| Prisma (7 en version stable, 8 en « release candidate ») | ORM très répandu, client généré et typé, migrations intégrées. Les index partiels sont maintenant décrits dans son schéma. | Son propre langage de schéma, à réécrire à partir de `schema.sql`. Les fonctions qu'il ne représente pas doivent être ajoutées à la main dans le SQL de la migration. La version 8 est encore en « release candidate » et « peut encore changer ». | Moyenne : demande de traduire le schéma existant pendant une transition de version majeure. |
+| Drizzle ORM (0.45) | Schéma en TypeScript, requêtes proches du SQL, contraintes `CHECK` et index partiels documentés. | Version 0.x. La contrainte d'unicité différée n'est pas mentionnée dans sa documentation sur les contraintes. Le schéma serait à réécrire en TypeScript. | Moyenne : bon outil, mais réécriture du schéma et doute sur la contrainte différée. |
+| Kysely (0.29) | Constructeur de requêtes SQL typé : les requêtes ressemblent au SQL et sont vérifiées par TypeScript. Migrations intégrées (`Migrator`), écrites en TypeScript, qui acceptent du SQL brut. Transactions simples. Verrou en base pendant les migrations. | Version 0.x. Ce n'est pas un ORM : pas de relations chargées automatiquement. Les types des tables sont à écrire ou à générer. La ligne de commande des migrations est un outil séparé et optionnel. | Bonne : `schema.sql` devient la première migration presque tel quel, les requêtes restent typées. |
+| Knex (3.3) | Constructeur de requêtes ancien et connu, migrations intégrées. | Typage TypeScript plus faible que Kysely. | Moyenne : fonctionne, mais perd une partie de l'intérêt de TypeScript (4.1). |
+| `pg` seul et `node-pg-migrate` (9.0.1) | Le plus simple : SQL écrit à la main, migrations dédiées à PostgreSQL et maintenues (version de décembre 2026). | Aucune vérification des requêtes par TypeScript : une faute de nom de colonne n'apparaît qu'à l'exécution. | Moyenne : simple, mais sans typage des requêtes. |
+
+**Choix retenu : Kysely, avec le pilote `pg`, et son `Migrator` pour les migrations.**
+
+**Pourquoi.**
+
+- Le schéma de l'équipe est déjà en SQL. Avec Kysely, la première migration reprend `schema.sql` (en SQL brut via `sql`), sans traduction dans un autre langage de schéma, et toutes les contraintes sont conservées, y compris la contrainte différée.
+- Les requêtes sont typées : une erreur de nom de table ou de colonne est vue à la compilation, ce qui sert la reprise du code par une autre équipe (8.2) et le choix de TypeScript (4.1).
+- Les requêtes ressemblent au SQL. L'équipe n'a pas à apprendre un langage de requête propre à un ORM, et les requêtes du modèle de données (par exemple l'étape courante, section 6) se traduisent directement.
+- Un seul outil pour les requêtes, les transactions et les migrations.
+
+**Pourquoi pas les autres.** Prisma et Drizzle obligent à réécrire le schéma dans leur format, et Prisma est en pleine transition vers sa version 8. Knex est moins bien typé. `pg` seul ne vérifie pas les requêtes.
+
+**Risque assumé.** Kysely est en version 0.x. Pour limiter l'effet d'un changement, sa version est fixée dans `package.json` et l'accès à la base reste dans les fichiers `*.repository.ts` (section 5).
+
+**Conséquences.**
+
+- `backend/` ajoute `kysely` et `pg`. Le pool `pg` sert aussi au store de sessions (10.1).
+- Les migrations sont rangées dans `backend/src/db/migrations/` (dossier déjà prévu en section 5). La première reprend `schema.sql`.
+- Les types des tables sont écrits dans `shared/types/` ou générés depuis la base : à décider au jalon 3.
+
+**Sources.** [Kysely, migrations](https://kysely.dev/docs/migrations), [Prisma, fonctions non représentées dans le schéma](https://www.prisma.io/docs/orm/v7/prisma-migrate/workflows/unsupported-database-features), [Prisma, journal du 02/08/2026 (Prisma 8 en release candidate)](https://www.prisma.io/changelog/2026-08-02), [Drizzle, index et contraintes](https://orm.drizzle.team/docs/indexes-constraints), [node-pg-migrate](https://github.com/salsita/node-pg-migrate), versions et dates de publication lues sur npm le 14/12/2026.
 
 ## 11. Références
 

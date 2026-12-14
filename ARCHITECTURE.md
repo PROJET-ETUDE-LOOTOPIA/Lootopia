@@ -89,6 +89,7 @@ Le front-end ne porte pas les règles métier, la validation des étapes et la c
 - C'est une bibliothèque très répandue, avec un écosystème d'outils de test et d'accessibilité assez large.
 - React s'intègre sans difficulté avec une PWA (voir 4.3) et avec TypeScript.
 - Les outils de test des composants (React Testing Library) sont déjà installés dans le dépôt.
+- Le front est lancé en développement et construit pour la production avec Vite (`frontend/vite.config.mts`). En développement, Vite relaie vers le backend toute demande qui commence par `/api`, ce qui permet au front d'appeler l'API sans connaître son adresse.
 
 **Point d'attention.** React ne fournit pas à lui seul le routage, ni la gestion de l'état partagé. Ces choix complémentaires ne sont pas encore faits.
 
@@ -343,6 +344,9 @@ Les tests s'exécutent par `npm test` à la racine. Le détail se trouve dans [S
 | Husky | Hooks git : vérification du message de commit (Conventional Commits) et du nom de branche avant push | [Git hooks](docs/ci/hooks.md) |
 | GitHub Actions | Pipelines CI : tests, lint, formatage, vérification du titre des PR, changelog et tag de version | [Pipelines CI](docs/ci/pipelines.md) |
 | ESLint | Analyse statique et vérification des conventions de nommage du code, configuré selon les règles de [CONTRIBUTING.md](CONTRIBUTING.md) | [Lint et formatage](docs/ci/pipelines.md#lint-et-formatage) |
+| Prettier | Formatage automatique du code, vérifié en CI par `npm run format:check`. `eslint-config-prettier` évite les conflits avec ESLint | [Lint et formatage](docs/ci/pipelines.md#lint-et-formatage) |
+| lint-staged | Lance ESLint et Prettier sur les seuls fichiers indexés, depuis le hook `pre-commit` | [Lint et formatage avant commit](docs/ci/hooks.md#lint-et-formatage-avant-commit) |
+| SonarQube | Analyse de la qualité et de la sécurité du code à chaque PR vers `develop` ou `main` (workflow `sonar.yml`). Quality Gate temporairement non bloquant | [Sonar](docs/ci/pipelines.md#sonar) |
 
 ## 10. Références
 

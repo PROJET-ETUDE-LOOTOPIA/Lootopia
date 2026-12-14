@@ -187,7 +187,7 @@ Le back répond `202 Accepted` :
 | 400 `VALIDATION_ERROR` | Pseudo vide, e-mail mal formé, mot de passe de moins de 8 caractères ou sans chiffre ou sans caractère spécial (US-1.1). Erreurs par champ dans `details`. |
 | 429 `TOO_MANY_REQUESTS` | Trop d'inscriptions depuis la même origine (limitation des envois d'e-mails, modèle de données section 6). |
 
-Une adresse déjà utilisée ne donne **jamais** d'erreur. Le caractère unique ou non du pseudo est une question ouverte (#55, question 2). S'il devient unique, un pseudo déjà pris donnera une erreur 400 sur le champ `pseudo`.
+Une adresse déjà utilisée ne donne **jamais** d'erreur. Le pseudo n'a pas à être unique (proposition D-016 de l'issue #55) : un pseudo déjà porté ne donne pas d'erreur non plus.
 
 ### 5.2 A2 · Confirmer son e-mail avec le lien reçu
 
@@ -279,7 +279,7 @@ Le back vérifie ce jeton **auprès de Google**, pas seulement dans le front (do
 
 - Premier passage : le compte est créé sans mot de passe, avec `google_subject` (US-1.1, colonne `users.google_subject`).
 - Passages suivants : le compte est retrouvé par `google_subject`.
-- Le cas d'une adresse Google qui correspond déjà à un compte créé avec un mot de passe, et le statut de confirmation d'un compte Google, sont tranchés dans l'issue #55 (question 1). Le format de cette route ne change pas selon la réponse retenue.
+- Le cas d'une adresse Google qui correspond déjà à un compte créé avec un mot de passe, et le statut de confirmation d'un compte Google, sont tranchés dans l'issue #55 (question 1). La proposition D-015 lie les deux comptes seulement si Google fait autorité sur l'adresse, sinon la route répond 401 `INVALID_CREDENTIALS` avec un message qui invite à se connecter avec son mot de passe. Le compte est identifié par l'identifiant Google (`sub`), jamais par l'adresse.
 - Un compte Google n'a pas de pseudo saisi par l'utilisateur. La façon de le remplir (nom fourni par Google ou saisie à la première connexion) est un point à valider ([P5](#12-points-à-valider)).
 
 | Erreur | Cas |
@@ -784,7 +784,7 @@ Bonne réponse à la dernière étape (RM7, US-5.1) : la participation passe à 
 | 400 `VALIDATION_ERROR` | Saisie vide ou `stepId` absent. |
 | 403 `FORBIDDEN` | Participation d'un autre utilisateur, ou `stepId` qui n'est pas l'étape courante (étape future, US-4.2). |
 | 404 `NOT_FOUND` | Participation inexistante. |
-| 409 `CONFLICT` | Participation déjà terminée (US-5.2 : « une participation terminée ne peut plus être modifiée »), ou `stepId` d'une étape déjà validée. |
+| 409 `CONFLICT` | Participation déjà terminée (US-5.2 : « une participation terminée ne peut plus être modifiée »), `stepId` d'une étape déjà validée, ou chasse fermée de force après 30 jours en fermeture (proposition D-019 de l'issue #55). |
 | 429 `TOO_MANY_REQUESTS` | Trop de réponses en peu de temps (limiteur de débit des énigmes). Le blocage est temporaire, il ne verrouille pas le joueur (US-4.5). |
 
 ### 8.4 P4 · Mettre à jour le temps de jeu
@@ -795,14 +795,14 @@ Pendant que le joueur est sur l'écran de jeu, le front envoie régulièrement c
 
 Le back répond `204 No Content`.
 
-- L'intervalle d'envoi et le seuil d'inactivité sont fixés dans l'issue #55 (question 6).
+- L'intervalle d'envoi et le seuil d'inactivité sont fixés dans l'issue #55 (question 6). La proposition D-020 retient un signal toutes les 30 secondes tant que l'écran de jeu est visible, aucun signal quand la page est cachée, et un seuil de 60 secondes.
 - La validation d'une étape (P3) met aussi à jour le compteur, pour que la dernière portion de temps soit comptée avant de figer le total.
 
 | Erreur | Cas |
 | --- | --- |
 | 403 `FORBIDDEN` | Participation d'un autre utilisateur. |
 | 404 `NOT_FOUND` | Participation inexistante. |
-| 409 `CONFLICT` | Participation terminée : le temps est figé (RM7). |
+| 409 `CONFLICT` | Participation terminée : le temps est figé (RM7). Chasse fermée de force après 30 jours en fermeture (proposition D-019). |
 | 429 `TOO_MANY_REQUESTS` | Signaux beaucoup plus fréquents que l'intervalle prévu. |
 
 ### 8.5 P5 · Voir son résultat

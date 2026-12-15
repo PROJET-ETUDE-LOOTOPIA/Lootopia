@@ -3,9 +3,9 @@
 | | |
 | --- | --- |
 | **Document** | Liste des routes de l'API REST, Lootopia (MVP) |
-| **Version** | 0.2 (brouillon) |
-| **Date** | 14/12/2026 |
-| **Statut** | À relire et valider par l'équipe, référent Back et API |
+| **Version** | 1.0 |
+| **Date** | 15/12/2026 |
+| **Statut** | Validé par l'équipe |
 | **Rédacteur** | Alexis Ballenghien |
 | **Documents liés** | [Cahier des charges](../cadrage/cahier-des-charges.md) (v1.7), [Modèle de données](modele-de-donnees.md) (v1.0), [schema.sql](../../deploiement/sql/schema.sql), [Journal des décisions](../cadrage/journal-des-decisions.md) |
 | **Issue** | [#49 Liste des routes de l'API](https://github.com/PROJET-ETUDE-LOOTOPIA/Lootopia/issues/49) |
@@ -16,8 +16,9 @@
 | --- | --- | --- | --- |
 | 0.1 | 14/12/2026 | Alexis Ballenghien | Création du document : format commun des erreurs, règles transverses, routes par thème, correspondance avec le cahier des charges et le modèle de données |
 | 0.2 | 15/12/2026 | Équipe | Alignement sur le cahier des charges v1.7 : connexion impossible avant confirmation de l'e-mail (RM16, D-023), renvoi du lien de confirmation (A3) sans session, code `EMAIL_NOT_CONFIRMED`, signalement d'un joueur (US-7.1, D-024) |
+| 0.3 | 15/12/2026 | Équipe | Report du choix de la session gardée par le serveur ([ARCHITECTURE.md](../../ARCHITECTURE.md), section 10.1) : session transmise par cookie (A4, A5), table `sessions` ajoutée à la correspondance avec le modèle de données (section 10) |
 
-Ce document liste toutes les routes dont le front a besoin pour communiquer avec le back. Il traduit en contrat d'API les user stories (`US-x.y`), les règles métier (`RMx`) et la matrice des permissions (section 2.1) du cahier des charges v1.7, présent sur la branche `docs/modele-de-donnees`. Les noms de champs renvoient aux colonnes de `schema.sql` de la même branche.
+Ce document liste toutes les routes dont le front a besoin pour communiquer avec le back. Il traduit en contrat d'API les user stories (`US-x.y`), les règles métier (`RMx`) et la matrice des permissions (section 2.1) du cahier des charges v1.7. Les noms de champs renvoient aux colonnes de `schema.sql`.
 
 Il ne fixe pas l'implémentation. La documentation Swagger (OpenAPI) exigée par la section 5.5 du cahier des charges sera produite au jalon 3 à partir de ce contrat.
 
@@ -48,7 +49,7 @@ Déclaration d'usage de l'IA : ce document a été rédigé avec l'aide de Claud
 | Identifiants | UUID, comme toutes les clés primaires du modèle de données (section 1 du modèle). |
 | Dates | Format ISO 8601 en UTC dans les réponses (`2026-12-14T10:30:00Z`). La date de fermeture est saisie en heure de Paris (RM15) et convertie par le serveur. |
 | Pagination | Paramètre `page` (à partir de 1), 20 éléments par page (US-2.1). Réponse : `{ "items": [...], "page": 1, "pageSize": 20, "total": 57 }`. |
-| Authentification | Les routes marquées « Utilisateur connecté » ou plus exigent une session valide. Le mécanisme (session gardée par le serveur ou jeton) est choisi dans l'issue [#50](https://github.com/PROJET-ETUDE-LOOTOPIA/Lootopia/issues/50). Ce document ne dépend pas de ce choix, sauf pour la forme exacte de l'ouverture de session (sections 5.4 et 5.5). |
+| Authentification | Les routes marquées « Utilisateur connecté » ou plus exigent une session valide. La session est gardée par le serveur, dans PostgreSQL. Le navigateur ne garde que son identifiant, dans un cookie `HttpOnly`. |
 | Priorité | Chaque route porte la priorité MoSCoW de la fonction qu'elle sert (section 1.2 du cahier des charges). Les routes **Should, après MVP** sont signalées : elles ne sont pas à développer au jalon 3. |
 
 ### 1.1 Qui peut appeler une route
@@ -262,7 +263,7 @@ Le back répond `200 OK`, ouvre la session et renvoie le compte connecté (même
 }
 ```
 
-La façon dont la session est transmise au navigateur (cookie ou jeton) dépend du choix fait dans l'issue #50.
+La session est transmise au navigateur par un cookie `HttpOnly`, `Secure` et `SameSite=Lax`. Le corps de la réponse ne contient aucun jeton. Un nouvel identifiant de session est créé à chaque connexion.
 
 | Erreur | Cas |
 | --- | --- |
@@ -972,8 +973,7 @@ Chaque ligne de la matrice 2.1 du cahier des charges est couverte par au moins u
 | `attempts` | P5 | P3 |
 | `badges` | P5 | P3 |
 | `reports` | S2 | S1 |
-
-Toutes les routes trouvent leurs données dans le modèle v1.0. La seule information qui manque est le stockage des sessions, qui dépend du choix fait dans l'issue #50.
+| `sessions` | Toutes les routes réservées à un utilisateur connecté | A4, A5 (création), A6 (suppression), A9, A10, S3 (suppression de toutes les sessions du compte) |
 
 ### 10.3 Tâches qui ne sont pas des routes
 

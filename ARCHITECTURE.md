@@ -16,15 +16,22 @@
 - [5. Organisation du code côté backend](#5-organisation-du-code-côté-backend)
 - [6. Organisation du code côté frontend](#6-organisation-du-code-côté-frontend)
 - [7. Services externes](#7-services-externes)
+  - [7.1 Solution de remplacement de Mailjet](#71-solution-de-remplacement-de-mailjet--brevo)
 - [8. Outils de test déjà en place](#8-outils-de-test-déjà-en-place)
 - [9. Outillage CI et qualité](#9-outillage-ci-et-qualité)
-- [10. Références](#10-références)
+- [10. Choix techniques complémentaires](#10-choix-techniques-complémentaires)
+  - [10.1 Garder l'utilisateur connecté](#101-garder-lutilisateur-connecté--express-session)
+  - [10.2 Communiquer avec la base de données](#102-communiquer-avec-la-base-de-données--kysely)
+  - [10.3 Vérifier les données reçues](#103-vérifier-les-données-reçues--zod)
+  - [10.4 Écrire les logs](#104-écrire-les-logs--pino)
+  - [10.5 Lancer les tâches planifiées](#105-lancer-les-tâches-planifiées--node-cron)
+- [11. Références](#11-références)
 
 ## 1. Objet et statut du document
 
 Ce document explique pourquoi la stack de Lootopia a été retenue et comment ses composants s'articulent.
 
-**La stack a été décidée par l'équipe lors du jalon 2** (réponses Q9 à Q12 de la synthèse du jalon 2) : React, Node, TypeScript, API Express, PostgreSQL, Docker, et PWA pour le mobile.
+**La stack a été décidée par l'équipe au jalon 2**  : React, Node.js, TypeScript, API Express, PostgreSQL, Docker et PWA pour le mobile.
 
 ## 2. Vue d'ensemble
 
@@ -43,9 +50,9 @@ flowchart LR
     API -- "Vérification de l'identité" --> Google
 ```
 
-Le projet est organisé en deux applications TypeScript indépendantes, `frontend/` et `backend/`, qui communiquent uniquement par l'API REST. Tout est destiné à être lancé par `docker compose up`.
+Le projet contient deux applications TypeScript : `frontend/` et `backend/`. Elles communiquent seulement par l'API REST. Tout se lance avec `docker compose up`.
 
-Le front-end ne porte pas les règles métier, la validation des étapes et la comparaison des réponses se font côté serveur.
+Le front-end ne contient aucune règle métier. La validation des étapes et la comparaison des réponses se font via le serveur.
 
 ## 3. Contraintes qui guident les choix
 
@@ -71,13 +78,13 @@ Le front-end ne porte pas les règles métier, la validation des étapes et la c
 
 **Pourquoi.**
 
-- Un seul langage pour toute l'équipe, ce qui simplifie les revues de code et permet à chaque membre d'intervenir des deux côtés.
-- Le typage statique rend les règles du projet plus explicites : statuts d'une chasse (`draft`, `published`, `closing`, `closed`), de compte (`active`, `deleted`, `banned`) et de participation sont des ensembles de valeurs que le compilateur peut vérifier. Le modèle de données définit ces énumérations, elles se traduisent directement en types.
-- La contrainte de reprise du code par une autre équipe est mieux servie par un code dont les entrées et sorties sont décrites par des types.
-- Les outils de test sont déjà configurés pour TypeScript dans le dépôt (voir la section 8).
-- Enfin, TypeScript est connu et plus ou moins maitrisé par tous les membres de l'équipe.
+- Un seul langage pour toute l'équipe : chacun peut relire et coder des deux côtés.
+- Les types rendent les règles plus claires. Par exemple, les statuts d'une chasse (`draft`, `published`, `closing`, `closed`) deviennent un type vérifié par le compilateur.
+- Un code typé est plus facile à reprendre par une autre équipe.
+- Les outils de test sont déjà configurés pour TypeScript (section 8).
+- Toute l'équipe connaît déjà TypeScript.
 
-**Point d'attention.** Le typage n'existe qu'à la compilation. Les données reçues par l'API restent à valider à l'exécution : le choix de la bibliothèque de validation est traité dans l'[issue #50](https://github.com/PROJET-ETUDE-LOOTOPIA/Lootopia/issues/50).
+**Point d'attention.** Les types ne sont vérifiés qu'à la compilation. Les données reçues par l'API sont donc aussi vérifiées à l'exécution, avec Zod.
 
 ### 4.2 React
 
@@ -85,13 +92,13 @@ Le front-end ne porte pas les règles métier, la validation des étapes et la c
 
 **Pourquoi.**
 
-- L'interface se décompose naturellement en composants réutilisables : liste de chasses, écran de jeu, éditeur d'étape, tableau de suivi des participants, formulaire de signalement. Le cahier des charges décrit plusieurs états pour un même écran (chargement, erreur, liste vide, chasse en fermeture), que l'architecture en composants gère bien.
-- C'est une bibliothèque très répandue, avec un écosystème d'outils de test et d'accessibilité assez large.
-- React s'intègre sans difficulté avec une PWA (voir 4.3) et avec TypeScript.
-- Les outils de test des composants (React Testing Library) sont déjà installés dans le dépôt.
-- Le front est lancé en développement et construit pour la production avec Vite (`frontend/vite.config.mts`). En développement, Vite relaie vers le backend toute demande qui commence par `/api`, ce qui permet au front d'appeler l'API sans connaître son adresse.
+- L'interface se découpe en composants réutilisables : liste de chasses, écran de jeu, éditeur d'étape, suivi des participants. Un même écran a plusieurs états (chargement, erreur, liste vide), ce que les composants gèrent bien.
+- Bibliothèque très répandue, avec beaucoup d'outils de test et d'accessibilité.
+- Fonctionne bien avec une PWA (4.3) et avec TypeScript.
+- React Testing Library est déjà installé dans le dépôt.
+- Le front est lancé et construit avec Vite (`frontend/vite.config.mts`). En développement, Vite transmet au back-end toutes les demandes qui commencent par `/api`.
 
-**Point d'attention.** React ne fournit pas à lui seul le routage, ni la gestion de l'état partagé. Ces choix complémentaires ne sont pas encore faits.
+**Point d'attention.** React ne gère ni le routage ni l'état partagé. Ces outils ne sont pas encore choisis.
 
 ### 4.3 PWA pour le mobile
 
@@ -126,9 +133,9 @@ Le front-end ne porte pas les règles métier, la validation des étapes et la c
 
 **Pourquoi.**
 
-- Express est un framework qui se limite au routage et aux middlewares. Cela permet d'organiser facilement le code et convient donc à la décision Q11 (« une règle métier, un service »), car les règles métier restent dans des services indépendants du framework HTTP, et les routes ne font que les appeler.
-- Les mécanismes dont le projet a besoin se branchent comme des middlewares : authentification, contrôle des droits, limitation du débit des tentatives de réponse (Q16) et des envois d'e-mails.
-- Les tests d'intégration de l'API sont déjà outillés avec Supertest (section 8). Un test doit en particulier parcourir toutes les réponses de l'API pour vérifier qu'aucune ne contient la réponse attendue d'une étape (Q23).
+- Express ne fait que le routage et les middlewares. Les règles métier restent dans des services séparés, et les routes ne font que les appeler (décision Q11 : « une règle métier, un service »).
+- Nos besoins se branchent comme des middlewares : authentification, contrôle des droits, limitation du débit (Q16).
+- Les tests de l'API sont déjà outillés avec Supertest (section 8). Un test vérifiera qu'aucune réponse de l'API ne contient la réponse attendue d'une étape (Q23).
 
 **Point d'attention.** Express impose très peu de structure donc l'organisation doit venir de l'équipe.
 
@@ -138,14 +145,14 @@ Le front-end ne porte pas les règles métier, la validation des étapes et la c
 
 **Pourquoi.**
 
-- Le modèle de données de Lootopia est relationnel : une chasse a des étapes, un joueur a des participations, une participation a des tentatives et au plus un badge. Les liens entre ces entités sont des clés étrangères.
-- Les règles du modèle s'expriment directement en base (unicité d'une participation par couple chasse/joueur...).
-- Les types dont le modèle a besoin sont natifs : identifiants `uuid`, dates avec fuseau `timestamptz`, énumérations pour les statuts.
-- Les transactions sont indispensables. La suppression volontaire d'un compte et le bannissement sont chacun une suite d'opérations qui doit réussir ou échouer entièrement. Le modèle de données impose une transaction par service.
-- La suppression en cascade est gérée par la base.
-- Gratuit, ouvert et disponible dans une image Docker officielle, ce qui répond à la contrainte d'un lancement en une commande.
+- Les données de Lootopia sont liées entre elles : une chasse a des étapes, une participation a des tentatives et un badge. Une base relationnelle convient donc bien aux besoins.
+- Certaines règles s'écrivent directement en base, par exemple une seule participation par joueur et par chasse.
+- Les types utiles existent déjà : `uuid`, dates avec fuseau (`timestamptz`), énumérations.
+- Les transactions sont indispensables car une suppression de compte ou un bannissement doit réussir entièrement ou pas du tout.
+- La base gère la suppression en cascade.
+- Gratuit, avec une image Docker officielle.
 
-**Point d'attention.** L'outil d'accès à la base et l'outil de migrations ne sont pas encore choisis.
+**Point d'attention.** L'accès à la base et les migrations passent par Kysely (voir 10.2).
 
 ### 4.7 Docker
 
@@ -153,22 +160,21 @@ Le front-end ne porte pas les règles métier, la validation des étapes et la c
 
 **Pourquoi.**
 
-- C'est une exigence directe du cahier des charges : un tiers lance le prototype depuis zéro en moins de 15 minutes avec le seul README.
-- L'hébergement retenu est gratuit ou local, facile à déployer n'importe où car un conteneur ne dépend d'aucun fournisseur.
-- Le même environnement (version de Node.js, de PostgreSQL) pour tous les développeurs, pour la CI et pour la démonstration.
-- La base PostgreSQL se lance dans un conteneur, sans installation sur la machine.
+- Exigence du cahier des charges : un tiers lance le prototype en moins de 15 minutes avec le seul README.
+- Un conteneur se déploie n'importe où, sans dépendre d'un hébergeur.
+- Le même environnement (version de Node.js, de PostgreSQL) pour tous les développeurs, pour la CI et pour la démonstration..
+- PostgreSQL tourne dans un conteneur, sans installation sur la machine.
 - Un serveur SMTP de test local peut être ajouté à la composition afin de ne jamais envoyer de vrai e-mail ni utiliser la clé Mailjet en développement ou en CI.
-
-**Point d'attention.** L'instance de démonstration accessible à l'évaluateur n'a pas encore d'hébergeur désigné.
+**Point d'attention.** L'instance de démonstration accessible à l'évaluateur n'a pas encore d'hébergeur désigné. Ce n'est pas un problème à ce stade car Docker permet de faire tourner l'application plus ou moins n'importe où.
 
 ## 5. Organisation du code côté backend
 
-Deux décisions d'équipe structurent le back-end, conformément aux règles de [CLAUDE.md](CLAUDE.md) et au cahier des charges :
+Deux décisions d'équipe structurent le back-end, conformément aux règles du cahier des charges :
 
-- **Une règle métier, un service (Q11).** Un tiers doit pouvoir retrouver où modifier une règle de progression. Les routes Express valident l'entrée, appellent un service et renvoient la réponse.
-- **Un fichier, une responsabilité.** Chaque fichier et chaque fonction ont une seule responsabilité.
+- **Une règle métier = un service (Q11) :** Un tiers doit retrouver facilement où modifier une règle. Les routes vérifient l'entrée, appellent un service et renvoient la réponse.
+- **Un fichier = une responsabilité :** Chaque fichier et chaque fonction ont une seule responsabilité.
 
-Pour l'organisation des dossiers, nous partons sur un dossier par feature avec un possible regroupement en domaine dans le cas d'une utilisation commune d'un repository (par exemple la gestion des comptes). Un dossier shared pour les modules partagés entre plusieurs features. Voici un exemple d'architecture correspondante : 
+Pour l'organisation des dossiers, nous partons sur un dossier par feature avec un possible regroupement en domaine dans le cas d'une utilisation commune d'un repository (par exemple la gestion des comptes). Un dossier shared pour les modules partagés entre plusieurs features. Voici un exemple d'architecture correspondante :
 
 ```
 backend/
@@ -191,7 +197,7 @@ backend/
     │   │   ├── rateLimiter.ts
     │   │   └── errorHandler.ts
     │   ├── services/
-    │   │   ├── jwt.service.ts
+    │   │   ├── session.service.ts
     │   │   └── password.service.ts
     │   ├── types/
     │   │   ├── hunt.types.ts
@@ -319,21 +325,40 @@ frontend/
 
 ## 7. Services externes
 
-| Service | Usage | Justification du choix | Limites à connaître |
+| Service | Usage | Pourquoi | Limites |
 | --- | --- | --- | --- |
-| Mailjet | E-mails transactionnels : confirmation d'adresse, mot de passe oublié, prévenance de fermeture d'une chasse, information de bannissement | Solution gratuite, hébergée, qui gère la sécurité de l'envoi et est hébergée dans l'UE (Q2) | Offre gratuite limitée à 200 e-mails par jour et 6 000 par mois. Le fournisseur voit le contenu des e-mails, d'où des jetons à usage unique et de courte durée. |
-| Google | Connexion par compte Google (OAuth) | Facilité de connexion pour les utilisateurs et sécurité gérée par google | La connexion par e-mail et mot de passe reste disponible, aucune solution de remplacement n'est nécessaire. |
+| Mailjet | E-mails : confirmation d'adresse, mot de passe oublié, fermeture d'une chasse, bannissement | Gratuit, hébergé dans l'UE, gère la sécurité de l'envoi (Q2) | 200 e-mails par jour et 6 000 par mois. Le fournisseur voit le contenu des e-mails, d'où des jetons à usage unique et de courte durée. |
+| Google | Connexion par compte Google (OAuth) | Connexion simple pour l'utilisateur, sécurité gérée par Google | Aucune solution de remplacement nécessaire car la connexion par e-mail et mot de passe reste disponible. |
 
-Conditions de mise en oeuvre retenues pour Mailjet : clé d'API dans une variable d'environnement, permissions réduites à l'envoi, authentification à deux facteurs sur le compte. Les identifiants OAuth Google ne sont jamais fournis à l'IA (politique d'usage de l'IA).
+Règles pour Mailjet :
+
+- la clé d'API est dans une variable d'environnement
+- elle ne sert qu'à envoyer des e-mails
+- le compte est protégé par une double authentification
+
+Les identifiants Google ne sont jamais fournis à l'IA (politique d'usage de l'IA).
+
+### 7.1 Solution de remplacement de Mailjet : Brevo
+
+| Service | Offre gratuite | Données dans l'UE | Avis |
+| --- | --- | --- | --- |
+| Mailjet | 200 e-mails par jour | Oui | Service actuel |
+| **Brevo** | 300 e-mails par jour, mention « Sent with Brevo » dans chaque e-mail | Oui | **Retenu** |
+| Resend | 100 e-mails par jour | Pas confirmé pour l'offre gratuite | Écarté |
+| SendGrid | Plus d'offre gratuite depuis 2025 | Non étudié | Écarté |
+
+**Brevo est retenu** : il envoie au moins autant d'e-mails que Mailjet et garde les données dans l'UE. La mention « Sent with Brevo » est acceptable pour une démonstration.
+
+Pour que le remplacement reste simple, tous les envois passent par `email.service.ts`. L'adresse du serveur d'envoi et la clé sont lues dans les variables d'environnement. Il suffit de les changer, puis de refaire les réglages de sécurité sur le nouveau compte.
+
+Sources : [Mailjet, tarifs](https://www.mailjet.com/pricing/), [Mailjet, sécurité des données](https://www.mailjet.com/fr/products/data-security-and-privacy/), [Brevo, offre gratuite](https://help.brevo.com/hc/en-us/articles/208580669), [Brevo, emplacement des données](https://help.brevo.com/hc/en-us/articles/360001005510), [Resend, tarifs](https://resend.com/docs/knowledge-base/what-is-resend-pricing), [Resend, régions](https://resend.com/docs/dashboard/domains/regions), [SendGrid, fin de l'offre gratuite](https://www.twilio.com/en-us/changelog/sendgrid-free-plan).
 
 ## 8. Outils de test déjà en place
-
-Le dépôt contient déjà la configuration suivante (voir les fichiers `package.json` de `backend/` et `frontend/`) :
 
 | Côté | Outils |
 | --- | --- |
 | Back-end | Jest, ts-jest, Supertest |
-| Front-end | Jest, ts-jest, React Testing Library|
+| Front-end | Jest, ts-jest, React Testing Library |
 
 Les tests s'exécutent par `npm test` à la racine. Le détail se trouve dans [Structure des tests](docs/tests/structure-des-tests.md) et [Pipelines CI](docs/ci/pipelines.md).
 
@@ -348,7 +373,169 @@ Les tests s'exécutent par `npm test` à la racine. Le détail se trouve dans [S
 | lint-staged | Lance ESLint et Prettier sur les seuls fichiers indexés, depuis le hook `pre-commit` | [Lint et formatage avant commit](docs/ci/hooks.md#lint-et-formatage-avant-commit) |
 | SonarQube | Analyse de la qualité et de la sécurité du code à chaque PR vers `develop` ou `main` (workflow `sonar.yml`). Quality Gate temporairement non bloquant | [Sonar](docs/ci/pipelines.md#sonar) |
 
-## 10. Références
+## 10. Choix techniques complémentaires
+
+Cette section complète la stack de base avec cinq outils :
+
+| Besoin | Outil retenu | Section |
+| --- | --- | --- |
+| Garder l'utilisateur connecté | `express-session`, sessions stockées dans PostgreSQL | [10.1](#101-garder-lutilisateur-connecté--express-session) |
+| Lire et écrire dans la base | Kysely | [10.2](#102-communiquer-avec-la-base-de-données--kysely) |
+| Vérifier les données reçues | Zod | [10.3](#103-vérifier-les-données-reçues--zod) |
+| Écrire les logs | Pino | [10.4](#104-écrire-les-logs--pino) |
+| Lancer les tâches planifiées | `node-cron` | [10.5](#105-lancer-les-tâches-planifiées--node-cron) |
+
+Critères utilisés pour choisir :
+
+- Cohérence avec TypeScript, Express, PostgreSQL et le schéma déjà écrit (`deploiement/sql/schema.sql`).
+- Simplicité : l'équipe compte cinq personnes, environ 3 h par semaine chacune.
+- Exigences du cahier des charges : sécurité, documentation Swagger, code repris par une autre équipe, aucun service payant.
+- Outil maintenu : version récente et documentation à jour.
+
+### 10.1 Garder l'utilisateur connecté : express-session
+
+**Besoin :** La session doit expirer et la déconnexion doit la fermer (US-1.2). Il faut aussi pouvoir fermer toutes les sessions d'un compte :
+
+- après la réinitialisation du mot de passe (US-1.6)
+- après la suppression du compte (US-1.4)
+- après un bannissement (US-7.3)
+
+**Choix retenu.** La session est gardée par le serveur, dans PostgreSQL, avec `express-session` et le store `connect-pg-simple`. Le navigateur garde seulement l'identifiant de session, dans un cookie.
+
+**Pourquoi :**
+
+- Fermer toutes les sessions d'un compte revient à supprimer des lignes en base.
+- Le front et l'API sont sur la même adresse (`/api`) donc un cookie suffit.
+- La connexion Google reste simple. Le serveur vérifie l'identité avec `google-auth-library`, puis ouvre une session normale.
+
+**Options écartées :**
+
+| Option | Raison |
+| --- | --- |
+| Jeton JWT | Un JWT reste valable jusqu'à son expiration. Pour le fermer avant, il faut une liste de jetons révoqués en base donc on perd son intérêt. |
+| JWT court et jeton de renouvellement | Fonctionne mais demande deux jetons et plus de code pour le même résultat. |
+
+**Réglages :**
+
+- Cookie `HttpOnly` (illisible par JavaScript), `Secure` (HTTPS uniquement) et `SameSite=Lax`.
+- Durée de session : 7 jours ([document de sécurité](docs/conception/securite.md), section 3.1).
+- Nouvel identifiant de session à chaque connexion (`regenerate`).
+- L'identifiant du compte est rangé dans la session. On peut ainsi supprimer toutes ses sessions en une requête.
+- La table `sessions` est décrite dans le [modèle de données](docs/conception/modele-de-donnees.md).
+
+`connect-pg-simple` n'a pas eu de nouvelle version depuis septembre 2024. S'il pose problème, on peut écrire notre propre store car `express-session` n'attend que trois méthodes (`get`, `set`, `destroy`).
+
+Sources : [OWASP, JWT](https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_Cheat_Sheet), [OWASP, sessions](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html), [express-session](https://www.npmjs.com/package/express-session), [Google, vérifier le jeton d'identité](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token).
+
+### 10.2 Communiquer avec la base de données : Kysely
+
+**Besoin :**
+
+- Lire et écrire dans PostgreSQL depuis TypeScript.
+- Faire chaque suppression de compte, bannissement et fermeture de chasse dans une seule transaction.
+- Faire évoluer la base par des migrations.
+- Garder le schéma déjà écrit en SQL
+**Choix retenu.** Kysely, avec le pilote `pg`. Kysely écrit des requêtes proches du SQL, vérifiées par TypeScript.
+
+**Pourquoi :**
+
+- La première migration reprend `schema.sql` tel quel, sans le réécrire.
+- Une faute dans un nom de table ou de colonne est détectée à la compilation.
+- Les requêtes ressemblent au SQL donc pas de nouveau langage à apprendre.
+- Un seul outil pour les requêtes, les transactions et les migrations.
+
+**Options écartées :**
+
+| Option | Raison |
+| --- | --- |
+| Prisma | Le schéma serait à réécrire dans son propre format.|
+| Knex | Moins bien typé que Kysely. |
+| `pg` seul | Aucune vérification des requêtes donc une erreur n'apparaît qu'à l'exécution. |
+
+**Risque :** Kysely est en version 0.x et peut encore changer. Sa version est donc fixée dans `package.json`. Tout l'accès à la base reste dans les fichiers `*.repository.ts`.
+
+**En pratique :**
+
+- Les migrations sont rangées dans `backend/src/db/migrations/` (dossier déjà prévu en section 5). La première reprend `schema.sql`.
+- Les types des tables sont écrits dans `shared/types/` ou générés depuis la base : à décider au jalon 3.
+
+Sources : [Kysely, migrations](https://kysely.dev/docs/migrations), [Prisma, fonctions non gérées](https://www.prisma.io/docs/orm/v7/prisma-migrate/workflows/unsupported-database-features), [Drizzle, contraintes](https://orm.drizzle.team/docs/indexes-constraints).
+
+### 10.3 Vérifier les données reçues : Zod
+
+**Besoin :** Toutes les saisies sont vérifiées par le serveur (5.1) : longueur du titre, format de l'e-mail, règles du mot de passe (US-1.1), etc. Les erreurs sont renvoyées champ par champ ([api.md](docs/conception/api.md), section 2). L'API doit aussi avoir une documentation Swagger (5.5).
+
+**Choix retenu :** Zod, avec `zod-to-openapi` pour la documentation Swagger.
+
+**Pourquoi :** Un même schéma Zod sert trois fois :
+
+- il vérifie la requête
+- il donne le type TypeScript des données
+- il produit la documentation Swagger
+
+**Options écartées :**
+
+| Option | Raison |
+| --- | --- |
+| Joi | Les types TypeScript sont à écrire en double. |
+| express-validator | Types à écrire en double, et validation liée aux routes Express. |
+
+**En pratique :**
+
+- Un middleware commun (`shared/middleware/validate.ts`) applique le schéma de chaque route.
+- Une erreur de validation renvoie `VALIDATION_ERROR`, au format commun de l'API.
+- Un champ inconnu est refusé (erreur 400).
+- Les messages d'erreur sont en français, sans détail technique (TR-1).
+
+Sources : [Zod](https://www.npmjs.com/package/zod), [zod-to-openapi](https://github.com/asteasolutions/zod-to-openapi).
+
+### 10.4 Écrire les logs : Pino
+
+**Besoin :** Les logs tracent les événements techniques et les erreurs (D-013). Ils ne doivent jamais contenir de mot de passe ni de réponse attendue (5.1). Le détail d'une erreur reste dans les logs et n'est jamais montré à l'utilisateur (TR-1).
+
+**Choix retenu :** Pino, avec `pino-http` pour journaliser chaque requête.
+
+**Pourquoi :**
+
+- L'option `redact` masque des champs avant l'écriture. On déclare une seule fois les champs interdits : `password`, `newPassword`, `token`, `expectedAnswer` et les cookies de session.
+- Les logs sortent en JSON. Docker les récupère directement (`docker compose logs`), sans fichier à gérer.
+- Une seule bibliothèque pour tous les logs.
+
+**Options écartées :**
+
+| Option | Raison |
+| --- | --- |
+| Winston | Plus de réglages, et le masquage est à écrire soi-même. |
+| `console.log` | Pas de niveaux de log ni de masquage : on risque d'écrire un mot de passe par erreur. |
+
+**En pratique :**
+
+- Un seul logger, créé dans `shared/` et utilisé partout.
+- Le middleware d'erreur (`errorHandler.ts`) écrit le détail dans les logs et renvoie un message simple à l'utilisateur.
+- Chaque PR qui touche aux logs est relue pour vérifier qu'aucune donnée sensible n'y est écrite.
+
+Sources : [Pino, masquage](https://unpkg.com/pino@10.4.0/docs/redaction.md), [Pino](https://www.npmjs.com/package/pino).
+
+### 10.5 Lancer les tâches planifiées : node-cron
+
+**Besoin :** Une tâche chaque minute les chasses dont la date de fermeture est dépassée (RM15, D-022).
+
+**Choix retenu :** `node-cron`, lancé dans le serveur. Chaque tâche est une fonction, dans un service dédié.
+
+**Pourquoi :** Rien d'autre à installer, et le MVP n'a qu'un seul serveur. Si la tâche tourne deux fois, ce n'est pas grave car elle ne touche que les chasses pas encore fermées.
+
+**Options écartées :**
+
+| Option | Raison |
+| --- | --- |
+| `pg-boss` | Plus complexe. Utile seulement si on possède plusieurs serveurs. |
+| Cron du système | Configuration Docker en plus, et code métier appelé de l'extérieur. |
+
+À revoirsi le serveur tourne un jour en plusieurs exemplaires.
+
+Sources : [node-cron](https://www.npmjs.com/package/node-cron), [pg-boss](https://pgboss.io/api/scheduling).
+
+## 11. Références
 
 - [Cahier des charges](docs/cadrage/cahier-des-charges.md)
 - [Journal des décisions](docs/cadrage/journal-des-decisions.md)

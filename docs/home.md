@@ -18,6 +18,7 @@ Sommaire de la documentation du projet.
 - [Routes de l'API](conception/api.md)
 - [Parcours utilisateurs](conception/parcours-utilisateurs.md)
 - [Charte graphique](conception/charte-graphique.pdf)
+- [Diagrammes de cas d'usage](conception/cas-d-usage.md)
 
 ## CI
 

@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | **Document** | Diagrammes de cas d'usage, Lootopia (MVP) |
-| **Version** | 0.2 (brouillon) |
+| **Version** | 0.3 (brouillon) |
 | **Date** | 15/12/2026 |
 | **Statut** | À relire et valider par l'équipe |
 | **Documents liés** | [Cahier des charges](../cadrage/cahier-des-charges.md), [Journal des décisions](../cadrage/journal-des-decisions.md), document des routes de l'API (`docs/conception/api.md`, en cours de relecture) |
@@ -14,6 +14,7 @@
 | --- | --- | --- |
 | 0.1 | 27/11/2026 | Création : vue d'ensemble, un diagramme par acteur, double rôle Joueur et Organisateur, points à valider CU-1 à CU-3 |
 | 0.2 | 15/12/2026 | CU-2 : ajout de « Se déconnecter », « Confirmer son e-mail », « Accéder à Mes chasses » et « Accéder à Mes participations ». CU-3 : « Voir les chasses », « Rejoindre une chasse » et « Créer une chasse » rattachés à l'Utilisateur connecté, comme dans les routes de l'API. CU-1 reste ouvert |
+| 0.3 | 15/12/2026 | CU-1 : un Admin peut supprimer son propre compte (réponse de l'équipe sur la PR #61). CU-2 et CU-3 confirmés en l'état par l'équipe, modifiables plus tard |
 
 Ce document décrit ce que chaque acteur peut faire dans l'application. Il s'appuie sur la section 2 (acteurs, rôles et permissions), la section 3.2 (règles métier) et la section 4 (spécifications fonctionnelles) du cahier des charges. Les identifiants `US-x.y` et `RMx` renvoient au cahier des charges. Les identifiants de routes (`A6`, `O12`, etc.) renvoient au document des routes de l'API.
 
@@ -332,6 +333,6 @@ Règles associées :
 
 | Réf. | Point | Statut | Décision ou question |
 | --- | --- | --- | --- |
-| CU-1 | Suppression du compte par un Admin | Ouvert | La matrice 2.1 ne dit pas si un Admin peut supprimer son propre compte. La route A10 (`DELETE /api/me`) est ouverte à tout Utilisateur connecté, quel que soit son type de compte : rien ne l'interdit donc aujourd'hui, et le cas du dernier Admin n'est pas traité. Faut-il l'interdire ? La question voisine « un Admin peut-il bannir un autre Admin, ou lui-même ? » est ouverte dans le document des routes de l'API (point P6). |
-| CU-2 | Cas d'usage du cahier absents de la liste initiale | Traité en v0.2 | Les routes de l'API les prévoient tous en priorité Must. Ajoutés : « Se déconnecter » (A6), « Confirmer son e-mail » (A2, A3), « Accéder à Mes chasses » (O12) et « Accéder à Mes participations » (P6). La connexion via Google reste décrite dans « S'inscrire » et « Se connecter » (A5). |
-| CU-3 | Acteur des cas « Rejoindre une chasse » et « Créer une chasse » | Traité en v0.2 | Les routes P1 et O1 sont ouvertes à l'Utilisateur connecté, et la matrice 2.1 du cahier des charges dit de même. Les deux cas sont rattachés à l'Utilisateur connecté, ainsi que « Voir les chasses » (route C1, même raisonnement). |
+| CU-1 | Suppression du compte par un Admin | Décidé en v0.3 | Un Admin peut supprimer son propre compte, comme tout Utilisateur connecté (réponse de l'équipe sur la PR #61). C'est ce que montrent déjà les diagrammes par généralisation, et ce que permet la route A10 (`DELETE /api/me`). La question voisine « un Admin peut-il bannir un autre Admin, ou lui-même ? » reste ouverte dans le document des routes de l'API (point P6). |
+| CU-2 | Cas d'usage du cahier absents de la liste initiale | Traité en v0.2, confirmé en v0.3 | Les routes de l'API les prévoient tous en priorité Must. Ajoutés : « Se déconnecter » (A6), « Confirmer son e-mail » (A2, A3), « Accéder à Mes chasses » (O12) et « Accéder à Mes participations » (P6). La connexion via Google reste décrite dans « S'inscrire » et « Se connecter » (A5). Confirmé en l'état par l'équipe sur la PR #61, modifiable plus tard. |
+| CU-3 | Acteur des cas « Rejoindre une chasse » et « Créer une chasse » | Traité en v0.2, confirmé en v0.3 | Les routes P1 et O1 sont ouvertes à l'Utilisateur connecté, et la matrice 2.1 du cahier des charges dit de même. Les deux cas sont rattachés à l'Utilisateur connecté, ainsi que « Voir les chasses » (route C1, même raisonnement). Confirmé en l'état par l'équipe sur la PR #61, modifiable plus tard. |

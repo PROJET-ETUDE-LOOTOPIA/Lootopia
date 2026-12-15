@@ -3,17 +3,18 @@
 | | |
 | --- | --- |
 | **Document** | Sécurité de l'application, Lootopia (MVP) |
-| **Version** | 0.1 (brouillon) |
-| **Date** | 30/11/2026 |
+| **Version** | 0.2 (brouillon) |
+| **Date** | 15/12/2026 |
 | **Statut** | À relire et valider par l'équipe, référent Données et sécurité |
 | **Rédacteur** | Elias Forget |
-| **Documents liés** | [Cahier des charges](../cadrage/cahier-des-charges.md), [Journal des décisions](../cadrage/journal-des-decisions.md), [Politique d'usage de l'IA](../cadrage/politique-IA.md), [Analyse des risques](../cadrage/analyse-des-risques.md), [Pipelines CI](../ci/pipelines.md), [Modèle de données](modele-de-donnees.md), [Synthèse des réponses du jalon 2](synthese-reponses-jalon-2.md), [Architecture](../../ARCHITECTURE.md) |
+| **Documents liés** | [Cahier des charges](../cadrage/cahier-des-charges.md), [Journal des décisions](../cadrage/journal-des-decisions.md), [Politique d'usage de l'IA](../cadrage/politique-IA.md), [Analyse des risques](../cadrage/analyse-des-risques.md), [Pipelines CI](../ci/pipelines.md), [Modèle de données](modele-de-donnees.md), [Synthèse des réponses du jalon 2](synthese-reponses-jalon-2.md), [Architecture](../../ARCHITECTURE.md), [Routes de l'API](api.md) |
 
 ### Historique des versions
 
 | Version | Date | Auteur | Modifications |
 | --- | --- | --- | --- |
 | 0.1 | 30/11/2026 | Elias Forget | Création du document à partir du cahier des charges, de la politique d'usage de l'IA, du modèle de données, de la synthèse du jalon 2 et du document d'architecture |
+| 0.2 | 15/12/2026 | Elias Forget | Report des réponses parues depuis la v0.1 : session gardée par le serveur et fermeture de toutes les sessions d'un compte (S3, S5, [Architecture](../../ARCHITECTURE.md) 10.1), connexion Google avec une adresse déjà utilisée (S6, D-015), retrait du journal des actions sensibles au profit d'un logging applicatif (S14, D-013, [Architecture](../../ARCHITECTURE.md) 10.4), champs masqués dans les logs (S13, en partie), révélation de la bonne réponse d'un QCM (S15, en partie), e-mail d'information quand l'adresse d'inscription a déjà un compte (D-017), Brevo en remplacement de Mailjet (D-021), code 429 du limiteur de débit ([routes de l'API](api.md)). Ajout d'une colonne de statut dans les points à définir |
 
 Ce document explique comment Lootopia est protégée : ce qui est déjà décidé, où cette décision est écrite, et ce qui reste à fixer avant la construction (jalon 3). Il ne crée aucune nouvelle règle. Chaque valeur qui n'est pas encore décidée par l'équipe est signalée par la mention **À définir** et reprise dans la section [Points à définir](#11-points-à-définir).
 
@@ -37,9 +38,9 @@ Les exigences de sécurité du MVP sont fixées dans la section 5.1 du [cahier d
 
 - Le serveur est la seule source de vérité. Tout contrôle (droits, validation des saisies, validation d'une réponse, progression) est fait par l'API. Le front n'est qu'un affichage.
 - Toutes les saisies sont validées côté serveur, même si le front les vérifie déjà.
-- Les messages d'erreur ne révèlent ni information technique ni l'existence d'un compte (TR-2).
+- Les messages d'erreur ne révèlent ni information technique ni l'existence d'un compte (TR-1, numérotée TR-2 avant la v1.3 du cahier des charges).
 - Aucun secret ne figure dans le dépôt de code.
-- Les actions sensibles sont journalisées, sans mot de passe ni réponse attendue (TR-1).
+- Le serveur écrit des logs applicatifs, sans mot de passe ni réponse attendue (section 5.1 du cahier des charges). Le journal dédié aux actions sensibles a été retiré (D-013).
 
 La stack retenue au jalon 2 est React, Node.js, TypeScript, une API REST Express et PostgreSQL, lancés avec Docker (synthèse du jalon 2, Q9 à Q12). Les mécanismes de sécurité côté serveur (authentification, contrôle des droits, limitation de débit) se branchent comme des middlewares Express ([Architecture](../../ARCHITECTURE.md), section 4.5).
 
@@ -69,6 +70,8 @@ Liste exacte des caractères considérés comme spéciaux et longueur maximale :
 
 - Connexion avec des identifiants invalides : message générique, sans dire si l'e-mail existe (US-1.2).
 - Inscription avec un e-mail déjà utilisé : aucune erreur, seulement le message « un mail est envoyé » (synthèse du jalon 2, Q8).
+- Ce que reçoit alors le vrai propriétaire de l'adresse : un e-mail d'information **sans jeton**, qui l'invite à se connecter ou à utiliser « Mot de passe oublié » (à se connecter avec Google pour un compte Google). L'e-mail part après la réponse à l'utilisateur, dans les deux cas, pour qu'une différence de temps de réponse ne révèle pas le compte (D-017, proposée le 14/12/2026, à valider).
+- L'inscription n'ouvre pas de session, qu'il s'agisse d'un nouveau compte ou d'une adresse déjà utilisée : une différence révélerait le compte ([routes de l'API](api.md), route A1).
 - Mot de passe oublié : la réponse ne confirme pas l'existence du compte (US-1.6).
 
 ## 3. Connexion et sessions
@@ -78,7 +81,10 @@ Liste exacte des caractères considérés comme spéciaux et longueur maximale :
 - La session est sécurisée et expire (US-1.2).
 - La déconnexion invalide la session (US-1.2).
 - Durée de validité d'une session : **À définir**.
-- Mécanisme retenu (session côté serveur ou jeton) : **À définir**. La synthèse du jalon 2 (section 1.4) indique que ce choix n'est pas encore fait. L'arborescence du document d'architecture mentionne un `jwt.service.ts`, mais elle est donnée comme exemple d'organisation et ne vaut pas décision.
+- Mécanisme retenu : **session gardée par le serveur**, stockée dans PostgreSQL avec `express-session` et le store `connect-pg-simple`. Le navigateur ne garde que l'identifiant de session, dans un cookie ([Architecture](../../ARCHITECTURE.md), section 10.1, issue #50). Un jeton JWT a été écarté parce que Lootopia doit pouvoir fermer toutes les sessions d'un compte (section 3.2).
+- Réglages prévus du cookie : `HttpOnly` (illisible par JavaScript), `Secure` (HTTPS uniquement) et `SameSite=Lax`.
+- Un nouvel identifiant de session est créé à chaque connexion (`regenerate`), pour éviter la fixation de session.
+- La table des sessions reste à ajouter au [modèle de données](modele-de-donnees.md) et à `schema.sql` (section 7 du modèle, « Stockage des sessions »).
 
 ### 3.2 Déconnexion de toutes les sessions
 
@@ -88,17 +94,18 @@ Les cas où toutes les sessions d'un utilisateur sont fermées :
 | --- | --- | --- |
 | Réinitialisation du mot de passe oublié | Toutes les sessions actives sont invalidées | US-1.6 |
 | Suppression volontaire du compte | La session est fermée et le compte ne peut plus se connecter. Les jetons en attente sont supprimés et les sessions fermées dans la même transaction | US-1.4, [modèle de données](modele-de-donnees.md) section 5 |
-| Bannissement | Le compte ne peut plus se connecter | US-7.3, RM12 |
+| Bannissement | Toutes les sessions du compte sont fermées et il ne peut plus se connecter | US-7.3, RM12, [routes de l'API](api.md) route S3 |
 
 La modification du mot de passe depuis le profil fait partie de la « gestion du profil », classée Should après MVP (section 1.2 du cahier des charges). Dans le MVP, le seul changement de mot de passe possible est donc la réinitialisation, qui invalide toutes les sessions.
 
-Moyen technique utilisé pour invalider toutes les sessions d'un compte : **À définir**. Il dépend du mécanisme choisi en 3.1 : une session côté serveur se supprime en base, alors qu'un jeton autoporteur reste valable jusqu'à son expiration si rien n'est prévu pour le révoquer.
+Moyen technique utilisé pour invalider toutes les sessions d'un compte : l'identifiant du compte est enregistré dans chaque session. Fermer toutes ses sessions revient à supprimer en une requête toutes les lignes de ce compte dans la table des sessions ([Architecture](../../ARCHITECTURE.md), section 10.1).
 
 ### 3.3 Connexion via Google
 
 - La connexion par compte Google est disponible en plus de la connexion par e-mail et mot de passe (US-1.1, synthèse du jalon 2 Q1).
-- L'identité renvoyée par Google est vérifiée par l'API auprès de Google, pas seulement par le front ([Architecture](../../ARCHITECTURE.md), section 2).
-- Comportement quand l'adresse Google correspond à un compte déjà créé avec un mot de passe, et statut de confirmation d'un compte Google : **À définir** (point P6 de la synthèse du jalon 2, toujours ouvert).
+- L'identité renvoyée par Google est vérifiée par l'API auprès de Google, pas seulement par le front, avec la bibliothèque officielle `google-auth-library` ([Architecture](../../ARCHITECTURE.md), sections 2 et 10.1). Le compte est identifié par l'identifiant Google (`sub`), jamais par l'adresse e-mail.
+- Adresse Google qui correspond à un compte déjà créé avec un mot de passe : les deux comptes sont liés automatiquement **seulement si Google fait autorité sur l'adresse**, c'est-à-dire une adresse `@gmail.com`, ou `email_verified` vrai avec un domaine Google Workspace (`hd`). Sinon, la connexion Google est refusée avec un message qui invite à se connecter avec son mot de passe. Une liaison sur la seule égalité des adresses a été écartée : une adresse peut avoir changé de propriétaire, ce qui permettrait de prendre le contrôle d'un compte existant (D-015, proposée le 14/12/2026, à valider).
+- Un compte créé avec Google est considéré comme confirmé quand Google indique `email_verified` vrai (D-015).
 
 ## 4. Liens envoyés par e-mail
 
@@ -136,6 +143,8 @@ Conditions retenues par l'équipe (synthèse du jalon 2, Q2) :
 - Suivi des clics et des ouvertures désactivé sur les e-mails transactionnels. Sinon les liens passent par un domaine de redirection du fournisseur, ce qui expose le jeton dans ses journaux.
 - Jetons à usage unique et de courte durée, pour réduire l'impact du fait que le fournisseur voit les e-mails.
 
+Si Mailjet est remplacé par Brevo, la solution de secours retenue (D-021, proposée le 14/12/2026, à valider, et [Architecture](../../ARCHITECTURE.md) section 7.1), ces réglages sont à refaire sur le compte Brevo.
+
 ## 5. Limite de tentatives
 
 La limitation est mise en place par un middleware Express de limitation de débit (`rateLimiter.ts` dans l'arborescence du document d'[architecture](../../ARCHITECTURE.md), sections 4.5 et 5).
@@ -145,13 +154,15 @@ La limitation est mise en place par un middleware Express de limitation de débi
 | Connexion | Limitation des tentatives de connexion exigée (US-1.2) | **À définir** | **À définir** |
 | Réponse à une énigme | Limiteur de débit décidé, valeurs fixées plus tard (synthèse du jalon 2, Q16). La table `attempts` enregistre chaque tentative et sert à cette limitation | **À définir** | **À définir** |
 | Saisie d'un code d'invitation | Proposition à valider (synthèse du jalon 2, section 3) : un code de 6 caractères se devine plus vite qu'un identifiant. Les chasses privées sont un Should après MVP (RM14) | **À définir** | **À définir** |
-| Envoi d'e-mails (inscription, confirmation, mot de passe oublié) | Limitation des envois d'e-mails ([modèle de données](modele-de-donnees.md), section 6). Chaque inscription envoie un e-mail, même pour une adresse déjà utilisée, et l'offre gratuite Mailjet est limitée à 200 e-mails par jour et 6 000 par mois (synthèse du jalon 2, P4) | **À définir** | **À définir** |
+| Envoi d'e-mails (inscription, confirmation, mot de passe oublié) | Limitation des envois d'e-mails ([modèle de données](modele-de-donnees.md), section 6). Chaque inscription envoie un e-mail, même pour une adresse déjà utilisée (D-017), et l'offre gratuite Mailjet est limitée à 200 e-mails par jour et 6 000 par mois (synthèse du jalon 2, P4) | **À définir** | **À définir** |
+| Signal de temps de jeu | Un signal toutes les 30 secondes pendant que l'écran de jeu est visible. Le limiteur refuse des signaux beaucoup plus fréquents (D-020, proposée le 14/12/2026, à valider) | **À définir** | **À définir** |
 
 Contraintes déjà connues pour fixer ces valeurs :
 
 - Les erreurs de réponse ne doivent pas verrouiller le joueur (US-4.5). La limite sur les énigmes doit donc ralentir les essais en rafale, sans bloquer définitivement une participation.
 - Critère de comptage (par adresse IP, par compte, par adresse e-mail, par participation) : **À définir** pour chaque ligne.
-- Message affiché quand la limite est atteinte : **À définir**, en respectant TR-2 (pas d'information technique) et sans révéler l'existence d'un compte.
+
+Réponse quand la limite est atteinte, proposée par le [document des routes de l'API](api.md) (section 2.1) : code `429` avec le code d'erreur `TOO_MANY_REQUESTS`, un en-tête `Retry-After` qui donne le délai en secondes, et le message « Trop de tentatives. Réessayez dans quelques minutes. ». Ce message ne contient aucune information technique et ne révèle pas l'existence d'un compte (TR-1).
 
 ## 6. Droits d'accès
 
@@ -175,6 +186,7 @@ La règle RM6 impose que la réponse attendue ne soit jamais transmise au naviga
 - **La saisie du joueur n'est pas conservée.** Une tentative enregistre seulement l'étape, la date et le résultat ([modèle de données](modele-de-donnees.md), table `attempts`).
 - **Mode essai.** Le parcours est le même que celui d'un joueur (US-3.5), la comparaison reste donc faite par le serveur.
 - **Contrôle automatique.** Un test parcourt toutes les réponses de l'API pour vérifier qu'aucune ne contient la réponse attendue (synthèse du jalon 2, Q23). La réponse attendue ne doit pas non plus apparaître dans le code front ([politique d'usage de l'IA](../cadrage/politique-IA.md), section 4).
+- **Étape QCM, à venir.** Les [règles de l'étape QCM](regles-etapes/qcm.md) révèlent la bonne réponse après la réponse du joueur ou à la fin du temps. Le [document des routes de l'API](api.md) (section 11.2) propose que la question en cours soit envoyée sans la bonne réponse, et que la bonne réponse ne soit renvoyée que dans la réponse du serveur à la saisie du joueur. Cette proposition respecte RM6, mais elle reste à valider avec l'intégration du QCM au cahier des charges (point S15).
 
 ## 8. Clés secrètes
 
@@ -189,12 +201,14 @@ Les secrets concernés sont la clé d'API Mailjet, les identifiants OAuth Google
 | CI GitHub Actions | Secrets du dépôt (**Settings** > **Secrets and variables** > **Actions**), par exemple `SONAR_TOKEN` et `CHANGELOG_PUSH_TOKEN`, gérés par le référent Qualité, CI/CD ([Pipelines CI](../ci/pipelines.md)) |
 | Instance de démonstration | **À définir**, l'hébergement de la démonstration n'est pas encore choisi (synthèse du jalon 2, P8) |
 
-Règles propres à Mailjet (synthèse du jalon 2, Q2, et [Architecture](../../ARCHITECTURE.md), section 6) :
+Règles propres à Mailjet (synthèse du jalon 2, Q2, et [Architecture](../../ARCHITECTURE.md), section 7) :
 
 - Clé d'API dans une variable d'environnement ou un gestionnaire de secrets, jamais dans le code ni côté front.
 - Permissions minimales (envoi uniquement), rotation de la clé prévue.
 - Authentification à deux facteurs sur le compte Mailjet, restriction par adresse IP si possible.
 - En développement et en CI, un serveur SMTP de test local peut être ajouté au `docker compose`, pour ne jamais envoyer de vrai e-mail ni utiliser la clé Mailjet hors démonstration ([Architecture](../../ARCHITECTURE.md), section 4.7).
+
+Le service d'envoi lit l'adresse du serveur d'envoi et la clé dans les variables d'environnement, pour que le passage à Brevo reste un changement de configuration (D-021, [Architecture](../../ARCHITECTURE.md) section 7.1).
 
 Noms des variables d'environnement pour Mailjet, Google et la base de données : **À définir**. Ils seront ajoutés à `backend/.env.example` avec l'arrivée des fonctionnalités correspondantes.
 
@@ -211,27 +225,33 @@ Noms des variables d'environnement pour Mailjet, Google et la base de données :
 
 ### 9.1 Ce qui est journalisé
 
-Liste fixée par TR-1 : inscription, connexion réussie ou échouée, publication de chasse, inscription à une chasse, validation d'étape (succès ou échec), refus d'autorisation, signalement, bannissement.
+Le journal dédié aux actions sensibles (ancienne TR-1, table `audit_logs`) a été retiré (D-013, cahier des charges v1.3). Il est remplacé par un logging applicatif classique, qui trace les événements techniques et les erreurs :
 
-Chaque entrée contient : horodatage, acteur, action, ressource, résultat.
+- Bibliothèque : Pino, avec `pino-http` pour journaliser chaque requête Express ([Architecture](../../ARCHITECTURE.md), section 10.4).
+- Format : JSON sur la sortie standard, collecté par Docker (`docker compose logs`), sans fichier à gérer.
+- Un logger unique, créé dans `shared/` et utilisé partout.
+- Le middleware d'erreur écrit le détail de l'erreur dans les logs et renvoie seulement le format commun d'erreur à l'utilisateur (TR-1).
+
+Les signalements (table `reports`) et le statut des comptes (`users.status`) suffisent à tracer qui a signalé quoi et qui a été banni, sans table de journal dédiée (D-013).
 
 ### 9.2 Ce qu'on n'écrit jamais
 
-- Aucun mot de passe, ni en clair ni haché (TR-1).
-- Aucune réponse attendue d'une étape (TR-1).
+- Aucun mot de passe, ni en clair ni haché (section 5.1 du cahier des charges).
+- Aucune réponse attendue d'une étape (section 5.1 du cahier des charges).
 - Aucune saisie brute du joueur : elle n'est déjà pas stockée dans les tentatives ([modèle de données](modele-de-donnees.md), section 1).
-- Aucune information technique renvoyée à l'utilisateur dans un message d'erreur (TR-2) : le détail technique d'une erreur reste côté serveur.
+- Aucune information technique renvoyée à l'utilisateur dans un message d'erreur (TR-1) : le détail technique d'une erreur reste côté serveur.
 
-Exclusion explicite des jetons de lien (confirmation, réinitialisation), des clés d'API et des données de session des journaux : **À définir**. Le cahier des charges ne les cite pas dans TR-1.
+Ces exclusions sont déclarées une fois pour toutes dans l'option `redact` de Pino, qui masque les champs avant l'écriture. La liste proposée est `password`, `newPassword`, `token`, `expectedAnswer` et les cookies de session ([Architecture](../../ARCHITECTURE.md), section 10.4). Les chemins à masquer sont fixés au démarrage, jamais construits à partir d'une saisie utilisateur.
+
+Liste exacte des champs exclus, en particulier les clés d'API et le jeton d'identité Google : **À définir** avec le référent Données et sécurité (point S13).
 
 ### 9.3 Journal et suppression de compte
 
-- Suppression volontaire : les entrées existantes sont conservées, l'acteur est anonymisé (TR-3).
-- Bannissement : le cahier des charges (RM12, TR-3) prévoit la suppression des entrées concernant le compte banni, alors que la synthèse du jalon 2 (Q6) et le [modèle de données](modele-de-donnees.md) conservent ces entrées avec l'identifiant non personnel du compte. Règle à retenir : **À définir** par l'équipe, puis à reporter dans le cahier des charges.
+Le retrait du journal dédié (D-013) supprime la question : il n'y a plus d'entrées de journal à conserver, anonymiser ou supprimer lors d'une suppression volontaire ou d'un bannissement. TR-3 a été supprimée du cahier des charges, et RM12 ne mentionne plus le journal. La contradiction relevée en v0.1 entre le cahier des charges et la synthèse du jalon 2 (Q6) n'existe donc plus (point S14).
 
 ### 9.4 Contrôle
 
-Toute PR qui touche la journalisation fait l'objet d'une revue ciblée qui vérifie l'absence de mot de passe et de réponse attendue ([politique d'usage de l'IA](../cadrage/politique-IA.md), section 4).
+Toute PR qui touche les logs fait l'objet d'une revue ciblée qui vérifie l'absence de mot de passe et de réponse attendue ([politique d'usage de l'IA](../cadrage/politique-IA.md), section 4, et [Architecture](../../ARCHITECTURE.md), section 10.4).
 
 ## 10. Vérification
 
@@ -242,7 +262,7 @@ La sécurité doit être prouvée, pas seulement décrite (section 6 du cahier d
 | Authentification et sessions | Hachage des mots de passe, expiration de session et limitation des tentatives vérifiés par un test | Politique d'usage de l'IA, section 4 |
 | Contrôle des droits | Au moins un test d'autorisation par ligne de la matrice (401, 403). Chaque route a ses tests avant fusion | Cahier des charges 2.1, politique d'usage de l'IA section 4 |
 | Réponse attendue | Test qui parcourt toutes les réponses de l'API | Synthèse du jalon 2, Q23 |
-| Journalisation | Revue ciblée | Politique d'usage de l'IA, section 4 |
+| Logs | Revue ciblée. Les champs masqués par l'option `redact` de Pino peuvent aussi être vérifiés par un test | Politique d'usage de l'IA, section 4, Architecture, section 10.4 |
 | Couverture | Au moins 70 % sur l'authentification, le contrôle des droits, la validation d'une étape et l'attribution du résultat, tests verts en CI | Cahier des charges, section 6 |
 | Secrets | Revue du dépôt | Cahier des charges, section 6 |
 
@@ -250,22 +270,29 @@ Une PR qui touche l'une de ces zones est marquée « sécurité », est relue pa
 
 ## 11. Points à définir
 
-Ces valeurs et choix ne figurent dans aucun document validé. Ils sont à trancher par l'équipe avant la construction, puis à reporter dans ce document et dans le journal des décisions.
+Ces valeurs et choix étaient absents de tout document validé en v0.1. Le statut indique où en est chaque point :
 
-| Réf. | Point | Section |
-| --- | --- | --- |
-| S1 | Algorithme et paramètres de hachage des mots de passe | [2.1](#21-stockage) |
-| S2 | Liste des caractères spéciaux acceptés et longueur maximale du mot de passe | [2.2](#22-règles-à-respecter) |
-| S3 | Mécanisme de connexion : session côté serveur ou jeton | [3.1](#31-durée-de-validité) |
-| S4 | Durée de validité d'une session | [3.1](#31-durée-de-validité) |
-| S5 | Moyen technique d'invalider toutes les sessions d'un compte | [3.2](#32-déconnexion-de-toutes-les-sessions) |
-| S6 | Compte Google dont l'adresse existe déjà (point P6 de la synthèse du jalon 2) | [3.3](#33-connexion-via-google) |
-| S7 | Durée de validité des liens de confirmation et de réinitialisation | [4.2](#42-durée-de-validité) |
-| S8 | Sort des anciens jetons quand un nouveau lien est demandé | [4.3](#43-usage-unique) |
-| S9 | Nombre d'essais, durée du blocage et critère de comptage pour la connexion, les énigmes, les codes d'invitation et les envois d'e-mails | [5](#5-limite-de-tentatives) |
-| S10 | Emplacement des secrets sur l'instance de démonstration (dépend du point P8) | [8.1](#81-où-ils-sont-rangés) |
-| S11 | Noms des variables d'environnement pour Mailjet, Google et la base de données | [8.1](#81-où-ils-sont-rangés) |
-| S12 | Outil et workflow de scan de secrets en CI | [8.2](#82-comment-on-évite-quils-finissent-sur-github) |
-| S13 | Exclusion des jetons, clés et données de session des journaux | [9.2](#92-ce-quon-nécrit-jamais) |
-| S14 | Conservation ou suppression des entrées de journal d'un compte banni | [9.3](#93-journal-et-suppression-de-compte) |
-| S15 | Étape QCM : la bonne réponse est révélée après la réponse du joueur ou à la fin du temps ([règles de l'étape QCM](regles-etapes/qcm.md)). À confirmer : le serveur ne l'envoie que dans sa réponse à la saisie ou à l'expiration du temps, jamais avant, pour rester conforme à RM6 | [7](#7-réponse-attendue-dune-étape) |
+- **Décidé** : choix écrit dans un document relu par le référent concerné.
+- **Proposé** : réponse rédigée, encore marquée « à valider par l'équipe » dans sa source.
+- **En partie** : une partie du point a une réponse, le reste est à définir.
+- **Ouvert** : aucune réponse pour l'instant.
+
+Chaque point est à trancher par l'équipe avant la construction, puis à reporter dans ce document et dans le journal des décisions.
+
+| Réf. | Point | Section | Statut | Réponse ou reste à faire |
+| --- | --- | --- | --- | --- |
+| S1 | Algorithme et paramètres de hachage des mots de passe | [2.1](#21-stockage) | Ouvert | |
+| S2 | Liste des caractères spéciaux acceptés et longueur maximale du mot de passe | [2.2](#22-règles-à-respecter) | Ouvert | |
+| S3 | Mécanisme de connexion : session côté serveur ou jeton | [3.1](#31-durée-de-validité) | Décidé | Session gardée par le serveur, `express-session` et store PostgreSQL ([Architecture](../../ARCHITECTURE.md), 10.1). Reste à ajouter la table des sessions au modèle de données |
+| S4 | Durée de validité d'une session | [3.1](#31-durée-de-validité) | Ouvert | L'architecture (10.1) renvoie à ce point |
+| S5 | Moyen technique d'invalider toutes les sessions d'un compte | [3.2](#32-déconnexion-de-toutes-les-sessions) | Décidé | Suppression de toutes les lignes du compte dans la table des sessions ([Architecture](../../ARCHITECTURE.md), 10.1) |
+| S6 | Compte Google dont l'adresse existe déjà (point P6 de la synthèse du jalon 2) | [3.3](#33-connexion-via-google) | Proposé | Liaison automatique seulement si Google fait autorité sur l'adresse, sinon refus. Compte Google confirmé si `email_verified` est vrai (D-015) |
+| S7 | Durée de validité des liens de confirmation et de réinitialisation | [4.2](#42-durée-de-validité) | Ouvert | Le modèle de données renvoie à ce point |
+| S8 | Sort des anciens jetons quand un nouveau lien est demandé | [4.3](#43-usage-unique) | Ouvert | Le document des routes de l'API (route A3) renvoie à ce point |
+| S9 | Nombre d'essais, durée du blocage et critère de comptage pour la connexion, les énigmes, les codes d'invitation et les envois d'e-mails | [5](#5-limite-de-tentatives) | En partie | Réponse `429` et message proposés par le [document des routes de l'API](api.md). Signal de temps de jeu ajouté aux actions limitées (D-020). Valeurs et critères toujours à définir |
+| S10 | Emplacement des secrets sur l'instance de démonstration (dépend du point P8) | [8.1](#81-où-ils-sont-rangés) | Ouvert | L'hébergement de la démonstration n'est toujours pas choisi |
+| S11 | Noms des variables d'environnement pour Mailjet, Google et la base de données | [8.1](#81-où-ils-sont-rangés) | Ouvert | Seul principe fixé : le fournisseur d'e-mails et sa clé sont lus dans des variables d'environnement (D-021) |
+| S12 | Outil et workflow de scan de secrets en CI | [8.2](#82-comment-on-évite-quils-finissent-sur-github) | Ouvert | |
+| S13 | Exclusion des jetons, clés et données de session des journaux | [9.2](#92-ce-quon-nécrit-jamais) | En partie | Masquage par l'option `redact` de Pino, liste proposée : `password`, `newPassword`, `token`, `expectedAnswer`, cookies de session ([Architecture](../../ARCHITECTURE.md), 10.4). Liste exacte à fixer avec le référent Données et sécurité |
+| S14 | Conservation ou suppression des entrées de journal d'un compte banni | [9.3](#93-journal-et-suppression-de-compte) | Décidé | Sans objet depuis le retrait du journal des actions sensibles (D-013) |
+| S15 | Étape QCM : la bonne réponse est révélée après la réponse du joueur ou à la fin du temps ([règles de l'étape QCM](regles-etapes/qcm.md)). À confirmer : le serveur ne l'envoie que dans sa réponse à la saisie ou à l'expiration du temps, jamais avant, pour rester conforme à RM6 | [7](#7-réponse-attendue-dune-étape) | Proposé | Le document des routes de l'API (11.2) envoie la question sans la bonne réponse et ne la révèle que dans la réponse à la saisie. À valider avec l'intégration du QCM au cahier des charges |

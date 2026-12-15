@@ -5,8 +5,8 @@
 | | |
 | --- | --- |
 | **Document** | Cahier des charges, Lootopia (MVP) |
-| **Version** | 1.4 |
-| **Date** | 29/10/2026 |
+| **Version** | 1.6 |
+| **Date** | 15/12/2026 |
 | **Statut** | À relire et valider par l'équipe |
 | **Rédacteurs** | Mathéo Souchet, Elias Forget, Alexis Ballenghien, Alexis Cantin, Arthur Millet |
 | **Document de référence** | Note de cadrage v1.0 du 28/09/2026 |
@@ -20,9 +20,11 @@
 | 0.2 | 07/10/2026 | Équipe | Rôle par chasse à la place du rôle choisi à l'inscription, suppression de compte en cascade ajoutée au périmètre, décisions techniques retirées (renvoyées au jalon 2), table des matières et contraintes ajoutées |
 | 0.3 | 26/10/2026 | Équipe | Réponses aux questions ouvertes intégrées : mode essai pour l'Organisateur, confirmation d'e-mail et mot de passe oublié, modération (signalement, rôle Admin, bannissement), distinction suppression volontaire et bannissement, chasses privées et date de fermeture optionnelle, langue française seule, chasse par équipe confirmée hors périmètre. Voir le journal des décisions D-005 à D-012 |
 | 1.1 | 26/10/2026 | Équipe | Jalons et règles de pilotage déplacés dans le [rétroplanning](retroplanning.md), responsabilités dans le [RACI](raci.md), risques dans l'[analyse des risques et plans B](analyse-des-risques.md). Les titres sont conservés et renvoient vers ces documents |
-| 1.2 | 26/10/2026 | Équipe, rédaction assistée par Claude (Anthropic) | Réponses de l'équipe au jalon 2 intégrées (voir la [synthèse](../conception/synthese-reponses-jalon-2.md)) : connexion Google et e-mails par Mailjet, une seule participation par joueur et par chasse, suppression de compte avec fermeture progressive des chasses, bannissement par anonymisation (compte conservé avec le statut « banni »), 403 pour toute ressource d'autrui, message neutre à l'inscription, temps de jeu mesuré par le serveur, fuseau de Paris, code d'invitation de 6 caractères, stack retenue. Questions encore ouvertes listées en 8.3. Les décisions ne sont pas encore au journal (entrées à partir de D-013, à rédiger par l'équipe). Mise à jour à relire par l'équipe |
+| 1.2 | 26/10/2026 | Équipe, rédaction assistée par Claude (Anthropic) | Réponses de l'équipe au jalon 2 intégrées : connexion Google et e-mails par Mailjet, une seule participation par joueur et par chasse, suppression de compte avec fermeture progressive des chasses, bannissement par anonymisation (compte conservé avec le statut « banni »), 403 pour toute ressource d'autrui, message neutre à l'inscription, temps de jeu mesuré par le serveur, fuseau de Paris, code d'invitation de 6 caractères, stack retenue. Questions encore ouvertes listées en 8.3. Les décisions ne sont pas encore au journal (entrées à partir de D-013, à rédiger par l'équipe). Mise à jour à relire par l'équipe |
 | 1.3 | 29/10/2026 | Équipe, rédaction assistée par Claude (Anthropic) | Retrait du journal des actions sensibles (TR-1 et TR-3 supprimées, TR-2 renumérotée TR-1). Complexité jugée disproportionnée par rapport à la valeur apportée pour le MVP, remplacé par du logging applicatif classique. Voir [D-013](journal-des-decisions.md#d-013--retrait-du-journal-des-actions-sensibles) |
 | 1.4 | 29/10/2026 | Équipe, rédaction assistée par Claude (Anthropic) | RM15 alignée sur le même mécanisme de fermeture que RM11. Une chasse dont la date de fermeture est dépassée entre en fermeture (statut `closing` puis `closed`) comme pour une suppression volontaire, au lieu de rester indéfiniment `published`, sans e-mail de prévenance. Voir [D-014](journal-des-decisions.md#d-014--fermeture-dune-chasse-par-date-alignée-sur-rm11) |
+| 1.5 | 15/12/2026 | Équipe, rédaction assistée par Claude (Anthropic) | Confirmation d'e-mail obligatoire avant la première connexion : le compte est créé à l'inscription mais ne peut pas se connecter tant que l'adresse n'est pas confirmée (US-1.1, US-1.2, US-1.5, RM16). Le compte « utilisable avant confirmation » est abandonné. Voir [D-015](journal-des-decisions.md#d-015--connexion-bloquée-tant-que-le-mail-nest-pas-confirmé) |
+| 1.6 | 15/12/2026 | Équipe, rédaction assistée par Claude (Anthropic) | Signalement étendu à un joueur (US-7.1, matrice 2.1). Ajout du module M8 : pages FAQ, Contact, Conditions d'utilisation, Politique de confidentialité et Mentions légales (US-8.1 à US-8.5). Voir [D-016](journal-des-decisions.md#d-016--signalement-dun-joueur-et-pages-dinformation-et-légales) |
 
 **Table des matières**
 
@@ -45,6 +47,7 @@
   - [M5 : Résultat final](#m5---résultat-final)
   - [M6 : Vue de suivi Organisateur](#m6---vue-de-suivi-organisateur)
   - [M7 : Signalement et modération (Admin)](#m7---signalement-et-modération-admin)
+  - [M8 : Pages d'information et pages légales](#m8---pages-dinformation-et-pages-légales)
   - [Transverse : Gestion des erreurs](#transverse---gestion-des-erreurs)
 - [5. Exigences non fonctionnelles](#5-exigences-non-fonctionnelles)
   - [5.1 Sécurité](#51-sécurité)
@@ -81,7 +84,7 @@ Ce cahier des charges décrit **ce que le MVP doit faire**. Seule la stack reten
 
 | Fonction | Priorité | Lot MVP |
 | --- | --- | --- |
-| Inscription, connexion (e-mail et mot de passe, ou compte Google), rôles Organisateur et Joueur attribués par chasse | Must | M1 |
+| Inscription, connexion (e-mail et mot de passe, ou compte Google, connexion impossible avant confirmation de l'e-mail), rôles Organisateur et Joueur attribués par chasse | Must | M1 |
 | Suppression de compte (participations supprimées, chasses créées fermées progressivement) | Must | M1 |
 | Création d'une chasse (titre, description, étapes ordonnées) et publication | Must | M3 |
 | Liste des chasses publiées | Must | M2 |
@@ -90,9 +93,10 @@ Ce cahier des charges décrit **ce que le MVP doit faire**. Seule la stack reten
 | Progression conservée entre les sessions | Must | M4 |
 | Résultat final : badge de complétion, temps total, étapes franchies | Must | M5 |
 | Vue de suivi Organisateur | Must | M6 |
-| Confirmation d'e-mail à l'inscription et réinitialisation du mot de passe oublié | Must | M1 |
+| Confirmation d'e-mail à l'inscription (obligatoire avant la première connexion) et réinitialisation du mot de passe oublié | Must | M1 |
 | Mode essai d'une chasse par son Organisateur avant publication | Must | M3 |
-| Signalement d'une chasse ou d'un organisateur, rôle Admin et traitement des signalements (bannissement) | Must | M7 |
+| Signalement d'une chasse ou d'un utilisateur (organisateur ou joueur), rôle Admin et traitement des signalements (bannissement) | Must | M7 |
+| Pages FAQ, Contact, Conditions d'utilisation, Politique de confidentialité et Mentions légales | Must | M8 |
 | Gestion du profil | Should | Après MVP |
 | Modification et dépublication d'une chasse | Should | Après MVP |
 | Indices optionnels par étape | Should | Après MVP |
@@ -125,10 +129,10 @@ Le modèle de données et la gestion des droits restent extensibles pour ajouter
 
 Le MVP distingue deux niveaux de rôle, indépendants l'un de l'autre :
 
-- **Le type de compte**, fixé à la création du compte : **Utilisateur standard** (par défaut) ou **Admin**. Les comptes Admin sont créés hors inscription publique (jeu de données de démonstration ou action manuelle de l'équipe), aucun utilisateur ne peut s'auto-attribuer ce type. Un compte a aussi un **statut** : actif, supprimé (RM11) ou banni (RM12). Un compte supprimé ou banni ne peut plus se connecter.
+- **Le type de compte**, fixé à la création du compte : **Utilisateur standard** (par défaut) ou **Admin**. Les comptes Admin sont créés hors inscription publique (jeu de données de démonstration ou action manuelle de l'équipe), aucun utilisateur ne peut s'auto-attribuer ce type. Un compte a aussi un **statut** : actif, supprimé (RM11) ou banni (RM12). Un compte supprimé ou banni ne peut plus se connecter. Un compte actif dont l'adresse e-mail n'est pas encore confirmée existe mais ne peut pas se connecter (RM16).
 - **Le rôle par chasse**, contextuel : celui qui crée une chasse en est l'**Organisateur**, et celui qui la rejoint en est **Joueur**. Un même utilisateur peut donc organiser certaines chasses et en jouer d'autres. Ce rôle par chasse s'applique aussi bien à un Utilisateur standard qu'à un Admin.
 
-Un visiteur non connecté ne peut que s'inscrire ou se connecter.
+Un visiteur non connecté ne peut que s'inscrire, se connecter ou consulter les pages d'information et les pages légales (M8).
 
 |  | Joueur | Organisateur |
 | --- | --- | --- |
@@ -142,6 +146,7 @@ Un visiteur non connecté ne peut que s'inscrire ou se connecter.
 | Action | Visiteur | Utilisateur connecté | Organisateur de la chasse | Joueur de la chasse | Admin | Condition d'accès |
 | --- | --- | --- | --- | --- | --- | --- |
 | S'inscrire, se connecter | Oui | - | - | - | - | Public |
+| Consulter les pages d'information et légales (M8) | Oui | Oui | Oui | Oui | Oui | Public |
 | Lister les chasses publiées | Non | Oui | Oui | Oui | Oui | Authentifié |
 | Créer une chasse | Non | Oui (il en devient l'Organisateur) | - | - | Oui | Authentifié |
 | Voir une chasse en brouillon | Non | Non | Oui | Non | Non | Propriétaire de la chasse |
@@ -151,7 +156,7 @@ Un visiteur non connecté ne peut que s'inscrire ou se connecter.
 | Valider une étape | Non | Non | Non | Oui (sa participation) | Non | Propriétaire de la participation |
 | Voir sa progression et son résultat | Non | Non | Non | Oui | Non | Propriétaire de la participation |
 | Voir la liste des participants | Non | Non | Oui | Non | Non | Propriétaire de la chasse |
-| Signaler une chasse ou un organisateur | Non | Oui | Oui | Oui | Oui | Authentifié |
+| Signaler une chasse ou un utilisateur (organisateur ou joueur) | Non | Oui | Oui | Oui | Oui | Authentifié |
 | Consulter la liste des signalements | Non | Non | Non | Non | Oui | Type de compte Admin |
 | Bannir un compte | Non | Non | Non | Non | Oui | Type de compte Admin |
 
@@ -159,7 +164,7 @@ Chaque ligne donne lieu à au moins un test d'autorisation : 401 sans session, 4
 
 ### 2.2 Écart avec le cadrage et limites assumées
 
-Le cadrage prévoyait un rôle choisi à l'inscription. L'équipe retient à la place **un rôle par chasse**, car il permet à chacun de créer et de rejoindre des chasses sans multiplier les comptes.  Cette décision sera consignée dans le journal des décisions.
+Le cadrage prévoyait un rôle choisi à l'inscription. L'équipe retient à la place **un rôle par chasse**, car il permet à chacun de créer et de rejoindre des chasses sans multiplier les comptes.  Cette décision est consignée dans le journal des décisions ([D-002](journal-des-decisions.md)).
 
 - **Règle associée** : on ne peut pas rejoindre sa propre chasse (l'Organisateur ne joue pas la sienne), mais il peut la tester en mode essai avant publication (voir M3, US-3.5).
 - **Limite assumée** : n'importe quel utilisateur peut publier une chasse sans validation préalable. La modération reste a posteriori, via le signalement traité par un Admin (voir M7), et non une validation systématique avant publication.
@@ -171,7 +176,7 @@ Le scénario de référence du client est retenu. Six étapes doivent s'exécute
 
 ### 3.1 Scénario de référence
 
-1. Un utilisateur crée son compte et se connecte.
+1. Un utilisateur crée son compte, confirme son adresse e-mail puis se connecte.
 2. Il consulte la liste des chasses publiées.
 3. Un utilisateur crée une chasse, dont il devient l'Organisateur, y ajoute des étapes ordonnées (indice ou énigme + réponse attendue) puis la publie.
 4. Un autre utilisateur rejoint la chasse, dont il devient le Joueur, et valide les étapes une à une.
@@ -197,13 +202,14 @@ Le scénario de référence du client est retenu. Six étapes doivent s'exécute
 | RM13 | L'Organisateur d'une chasse en brouillon peut la parcourir en mode essai (aperçu des étapes et consignes) avant publication. Le mode essai ne crée pas de participation et n'enregistre aucun résultat. |
 | RM14 | Une chasse peut être publiée en mode privé : elle n'apparaît pas dans la liste publique (M2) mais reste accessible par lien direct ou par code d'invitation. Le code d'invitation compte 6 caractères : des lettres majuscules et des chiffres. |
 | RM15 | L'Organisateur peut fixer, à la publication ou tant que la chasse n'est pas fermée, une date de fermeture optionnelle. Passé cette date, la chasse n'est plus proposée aux nouveaux joueurs, mais les participations déjà en cours peuvent être terminées normalement. Elle entre donc en fermeture, comme pour une suppression volontaire (RM11), sans e-mail aux joueurs en cours puisque la date était connue à l'avance. La date est saisie et interprétée en heure de Paris. |
+| RM16 | Le compte est créé dès l'inscription, mais il ne peut pas se connecter tant que son adresse e-mail n'est pas confirmée par le lien reçu (US-1.5). Aucune session n'est ouverte et aucune fonction de l'application n'est accessible avant cette confirmation. |
 
 ### 3.3 Scénario de démonstration
 
 | # | Acteur | Action | Résultat attendu |
 | --- | --- | --- | --- |
 | 1 | Compte A (compte de test), Organisateur | Se connecte, crée une chasse de 3 étapes, la publie | Chasse visible dans la liste |
-| 2 | Compte B (nouveau compte), Joueur | Crée son compte, se connecte, consulte la liste, rejoint la chasse | Participation créée à l'étape 1 |
+| 2 | Compte B (nouveau compte), Joueur | Crée son compte, confirme son adresse e-mail, se connecte, consulte la liste, rejoint la chasse | Participation créée à l'étape 1 |
 | 3 | Compte B | Saisit une mauvaise réponse, puis les bonnes aux 3 étapes | Message d'erreur explicite, puis avancement |
 | 4 | Compte B | Se déconnecte puis se reconnecte en cours de chasse | Progression conservée |
 | 5 | Compte B | Termine la chasse | Badge et récapitulatif affichés |
@@ -222,11 +228,11 @@ Chaque module correspond à une étape du scénario et à un lot Must. Les crit�
 
 | ID | User story | Critères d'acceptation |
 | --- | --- | --- |
-| US-1.1 | En tant que visiteur, je crée un compte | Champs : pseudo, e-mail, mot de passe (aucun rôle à choisir, le type de compte Admin n'est jamais proposé à l'inscription). E-mail unique. Mot de passe de 8 caractères minimum avec chiffre et caractère spécial, jamais stocké ni affiché en clair. Possibilité de s'inscrire ou de se connecter via Google : le compte est alors créé sans mot de passe. Erreurs explicites par champ, sauf pour l'e-mail : que l'adresse soit déjà utilisée ou non, le même message « un e-mail est envoyé » s'affiche, sans aucune indication sur les comptes existants. |
-| US-1.2 | En tant qu'utilisateur, je me connecte et me déconnecte | Connexion par e-mail et mot de passe, ou via Google. Identifiants invalides : message générique, sans révéler si l'e-mail existe. Un compte supprimé ou banni ne peut pas se connecter. Session sécurisée, qui expire. Limitation des tentatives de connexion. Déconnexion invalide la session. |
+| US-1.1 | En tant que visiteur, je crée un compte | Champs : pseudo, e-mail, mot de passe (aucun rôle à choisir, le type de compte Admin n'est jamais proposé à l'inscription). E-mail unique. Mot de passe de 8 caractères minimum avec chiffre et caractère spécial, jamais stocké ni affiché en clair. Le compte est créé dès l'inscription, mais il ne peut pas se connecter avant d'avoir confirmé son adresse e-mail (US-1.5, RM16). Possibilité de s'inscrire ou de se connecter via Google : le compte est alors créé sans mot de passe. Erreurs explicites par champ, sauf pour l'e-mail : que l'adresse soit déjà utilisée ou non, le même message « un e-mail est envoyé » s'affiche, sans aucune indication sur les comptes existants. |
+| US-1.2 | En tant qu'utilisateur, je me connecte et me déconnecte | Connexion par e-mail et mot de passe, ou via Google. Identifiants invalides : message générique, sans révéler si l'e-mail existe. Un compte supprimé ou banni ne peut pas se connecter. Un compte dont l'adresse e-mail n'est pas confirmée ne peut pas se connecter non plus : aucune session n'est ouverte, un message invite à confirmer l'adresse et permet de renvoyer le lien (US-1.5). Session sécurisée, qui expire. Limitation des tentatives de connexion. Déconnexion invalide la session. |
 | US-1.3 | En tant qu'utilisateur connecté, j'accède à mes deux espaces : « Jouer » et « Mes chasses » | Accueil sur la liste des chasses, accès à « Mes chasses » (celles que j'organise) et « Mes participations » (celles que je joue). Une route protégée renvoie 401 sans session, et 403 si je ne suis ni l'Organisateur ni le Joueur concerné. |
 | US-1.4 | En tant qu'utilisateur connecté, je supprime mon compte | Confirmation explicite, avec un avertissement clair sur ce qui sera perdu (RM11). Mes participations aux chasses des autres sont supprimées avec ma progression, mes résultats et mes badges. Mes brouillons sont supprimés. Mes chasses publiées ne sont plus listées publiquement ni rejoignables et affichent « compte supprimé » à la place de mon nom. Les joueurs ayant déjà une participation en cours sont prévenus par e-mail de la future fermeture et peuvent la terminer, puis la chasse se ferme. Mes données personnelles sont supprimées. Les chasses des autres ne sont pas modifiées. Ma session est fermée et je ne peux plus me connecter avec ces identifiants. L'opération est tout ou rien : jamais de suppression partielle. |
-| US-1.5 | En tant que visiteur, je confirme mon e-mail après l'inscription | Un lien de confirmation à usage unique et à durée limitée est envoyé par e-mail. Le compte reste utilisable avant confirmation mais un rappel est affiché. Lien expiré ou déjà utilisé : message explicite et possibilité de le renvoyer. |
+| US-1.5 | En tant que visiteur, je confirme mon e-mail après l'inscription | Un lien de confirmation à usage unique et à durée limitée est envoyé par e-mail. Le compte est créé à l'inscription mais ne peut pas se connecter tant que l'adresse n'est pas confirmée (RM16). Lien expiré ou déjà utilisé : message explicite et possibilité de le renvoyer. |
 | US-1.6 | En tant qu'utilisateur, je réinitialise mon mot de passe oublié | Demande par e-mail, lien à usage unique et à durée limitée, aucune confirmation de l'existence du compte dans la réponse (comme US-1.2). Le nouveau mot de passe suit les mêmes règles que US-1.1. Toutes les sessions actives sont invalidées après réinitialisation. |
 
 ### M2 - Liste des chasses publiées
@@ -279,9 +285,21 @@ Parcours conçu pour que la création d'une chasse de 3 étapes prenne moins de 
 
 | ID | User story | Critères d'acceptation |
 | --- | --- | --- |
-| US-7.1 | En tant qu'utilisateur connecté, je signale une chasse ou un organisateur | Motif obligatoire. Aucune action automatique sur la chasse ou le compte signalé : le traitement est manuel par un Admin. |
+| US-7.1 | En tant qu'utilisateur connecté, je signale une chasse ou un utilisateur (l'organisateur d'une chasse ou un joueur) | Motif obligatoire. Un joueur est signalé comme n'importe quel autre compte, la cible est alors un compte. Aucune action automatique sur la chasse ou le compte signalé : le traitement est manuel par un Admin. |
 | US-7.2 | En tant qu'Admin, je consulte la liste des signalements | Liste : chasse ou compte signalé, motif, auteur du signalement, date. 403 pour un compte qui n'est pas de type Admin. |
 | US-7.3 | En tant qu'Admin, je bannis un compte | Confirmation explicite. Applique RM12 : le compte est conservé avec le statut « banni » et ses données personnelles sont anonymisées. Ses chasses sont supprimées avec leurs étapes et toutes leurs participations (y compris en cours), ainsi que ses propres participations. Un e-mail est envoyé à chaque joueur dont une participation en cours est supprimée. |
+
+### M8 - Pages d'information et pages légales
+
+| ID | User story | Critères d'acceptation |
+| --- | --- | --- |
+| US-8.1 | En tant que visiteur ou utilisateur, je consulte la FAQ | Page accessible sans connexion, depuis un lien présent sur toutes les pages. |
+| US-8.2 | En tant que visiteur ou utilisateur, je consulte la page Contact | Page accessible sans connexion, depuis un lien présent sur toutes les pages. Elle affiche seulement une adresse e-mail de contact, sans formulaire (aucun envoi d'e-mail par l'application, donc aucun impact sur le quota Mailjet, 5.3). |
+| US-8.3 | En tant que visiteur ou utilisateur, je consulte les Conditions d'utilisation | Page accessible sans connexion, depuis un lien présent sur toutes les pages et depuis l'inscription. |
+| US-8.4 | En tant que visiteur ou utilisateur, je consulte la Politique de confidentialité | Page accessible sans connexion, depuis un lien présent sur toutes les pages et depuis l'inscription. Elle reprend les données collectées, les finalités, les durées de conservation et les sous-traitants (5.4). |
+| US-8.5 | En tant que visiteur ou utilisateur, je consulte les Mentions légales | Page accessible sans connexion, depuis un lien présent sur toutes les pages. |
+
+Le contenu rédactionnel de ces pages est fourni par l'équipe. Ces pages respectent les exigences d'accessibilité de la section 5.2.
 
 ### Transverse - Gestion des erreurs
 
@@ -325,7 +343,7 @@ Ces exigences décrivent le niveau attendu, pas la façon de l'obtenir : les moy
 - Données collectées limitées au strict nécessaire : e-mail, pseudo, mot de passe (absent pour un compte Google), identifiant Google, historique de participation, temps de jeu.
 - Sous-traitants : Mailjet reçoit les adresses e-mail et le contenu des e-mails transactionnels (hébergé dans l'UE selon l'équipe, à vérifier), Google fournit la connexion. Ils sont à inscrire dans le registre des traitements.
 - Aucune géolocalisation.
-- Information claire à l'inscription, finalités et durées de conservation documentées.
+- Information claire à l'inscription, finalités et durées de conservation documentées, publiées dans la Politique de confidentialité (US-8.4).
 - Suppression de compte à tout moment (US-1.4) : les données personnelles de l'utilisateur sont supprimées et le compte, conservé sous un identifiant non personnel, ne peut plus se connecter. Ses propres participations et ses brouillons sont supprimés. Ses chasses publiées ne restent ouvertes qu'aux joueurs ayant déjà une participation en cours, puis se ferment, sans donnée personnelle rattachée (RM11).
 - Bannissement par un Admin (US-7.3) : les données personnelles du compte sont anonymisées, ses chasses et leurs participations sont supprimées. Seul reste un identifiant non personnel (RM12).
 - Comptes et chasses fictifs en démonstration.
@@ -407,7 +425,7 @@ Voir l'[analyse des risques et plans B](analyse-des-risques.md).
 
 ### 8.3 Questions tranchées
 
-Les questions de la version 0.2 ont été tranchées en équipe et intégrées dans ce document, puis celles du jalon 2 (version 1.2). Le détail des décisions D-005 à D-012 (contexte, options, raison, conséquences, condition de réexamen) figure dans le journal des décisions. Les décisions du jalon 2 sont reprises dans la [synthèse des réponses](../conception/synthese-reponses-jalon-2.md) en attendant leur entrée au journal, à rédiger par l'équipe :
+Les questions de la version 0.2 ont été tranchées en équipe et intégrées dans ce document, puis celles du jalon 2 (version 1.2). Le détail des décisions D-005 à D-015 (contexte, options, raison, conséquences, condition de réexamen) figure dans le journal des décisions.
 
 - **Tester sa propre chasse** : oui, en mode essai (RM13, US-3.5).
 - **Modération** : signalement par tout utilisateur, traité par un Admin qui peut bannir un compte (M7, RM12).
@@ -425,6 +443,7 @@ Les questions de la version 0.2 ont été tranchées en équipe et intégrées d
 - **Fuseau, code d'invitation, normalisation des réponses** : heure de Paris (RM15), 6 caractères (RM14), normalisation classique (RM9).
 - **Stack technique et hébergement** : voir 8.2.
 - **Journal des actions sensibles** : retiré du MVP, remplacé par du logging applicatif classique (D-013).
+- **Compte non confirmé** : le compte est créé à l'inscription mais ne peut pas se connecter avant confirmation de l'e-mail (RM16, D-015).
 
 Questions encore ouvertes :
 

@@ -26,6 +26,8 @@ Seules les décisions de cadrage (périmètre, parcours, règles métier) y figu
   - [D-008 : Distinction suppression volontaire et bannissement](#d-008--distinction-suppression-volontaire-et-bannissement)
   - [D-013 : Retrait du journal des actions sensibles](#d-013--retrait-du-journal-des-actions-sensibles)
   - [D-014 : Fermeture d'une chasse par date, alignée sur RM11](#d-014--fermeture-dune-chasse-par-date-alignée-sur-rm11)
+  - [D-015 : Connexion bloquée tant que l'e-mail n'est pas confirmé](#d-015--connexion-bloquée-tant-que-le-mail-nest-pas-confirmé)
+  - [D-016 : Signalement d'un joueur et pages d'information et légales](#d-016--signalement-dun-joueur-et-pages-dinformation-et-légales)
 - [Qualité, CI/CD et documentation](#qualité-cicd-et-documentation)
 
 ## Mode d'emploi
@@ -111,6 +113,7 @@ Chaque entrée suit le même plan : **Contexte** (le problème), **Options** con
 - **Raison** : fonctions de sécurité et de récupération de compte jugées nécessaires dès le MVP.
 - **Conséquences** : ajout des user stories US-1.5 et US-1.6, passage de ces fonctions en Must (M1).
 - **Revoir si** : la charge du jalon 3 devient trop importante (retour en Should, risque R1).
+- **Précisée par** : D-015, qui rend la confirmation obligatoire avant la première connexion.
 
 ### D-007 · Modération, rôle Admin et bannissement
 
@@ -200,6 +203,7 @@ Aucune décision enregistrée pour l'instant.
 - **Raison** : une suppression volontaire ne doit pas priver les autres joueurs d'une progression en cours. Un bannissement, motivé par une faute, justifie une suppression totale. Pour le journal, l'anonymisation garde une trace de l'activité (fréquence, résultats) sans donnée personnelle, sauf en cas de bannissement où rien n'est conservé.
 - **Conséquences** : RM11 est réécrite, RM12 est ajoutée pour le bannissement, TR-3 est ajoutée pour le traitement du journal. US-1.4 et le scénario de démonstration (étape 9) sont mis à jour. Un e-mail est envoyé aux joueurs dont la participation en cours est supprimée par un bannissement (voir D-007).
 - **Revoir si** : la conservation d'un identifiant non personnel sur les chasses d'un compte supprimé pose un problème technique ou RGPD imprévu.
+- **Précisée par** : D-013, qui retire le journal des actions sensibles (et donc TR-3 et le traitement du journal décrit ici).
 
 ### D-013 · Retrait du journal des actions sensibles
 
@@ -222,6 +226,28 @@ Aucune décision enregistrée pour l'instant.
 - **Raison** : la chasse doit sortir de la liste publique et refuser les nouveaux joueurs de façon cohérente avec le reste et distinguer explicitement, via `hunt_end_reason`, une fermeture par date (`closing_date_reached`) d'une fermeture par suppression de l'organisateur (`owner_deleted`) ou d'un bannissement (qui ne passe jamais par `closed`, la chasse étant supprimée).
 - **Conséquences** : ajout de la valeur `closing_date_reached` à l'énumération `hunt_end_reason` et d'un index `hunts_closes_at_idx` dans `schema.sql`. RM15 et US-3.7 précisent que la chasse entre en fermeture comme pour RM11. Contrairement à RM11, aucun e-mail n'est envoyé aux joueurs en cours, la date étant fixée par l'organisateur et connue à l'avance.
 - **Revoir si** : la fréquence de la tâche planifiée pose un problème.
+
+### D-015 · Connexion bloquée tant que l'e-mail n'est pas confirmé
+
+- **Contexte** : D-006 a intégré la confirmation d'e-mail au MVP, et US-1.5 (v1.4) prévoyait que le compte reste utilisable avant confirmation avec un simple rappel affiché. Ce mode oblige à gérer deux niveaux d'accès (compte confirmé ou non), à décider ce qu'un compte non confirmé peut faire, et ne garantit pas que l'adresse appartient bien à la personne inscrite avant qu'elle publie ou joue.
+- **Options** :
+  - 1 : Compte utilisable avant confirmation, avec un rappel affiché
+  - 2 : Compte créé à l'inscription mais connexion bloquée tant que l'adresse n'est pas confirmée.
+- **Décision** : Option 2.
+- **Raison** : plus simple (un seul niveau d'accès, aucune règle de permission intermédiaire à définir ni à tester) et plus logique, puisque la confirmation sert à vérifier l'adresse avant tout usage de l'application.
+- **Conséquences** : ajout de RM16. US-1.1, US-1.2 et US-1.5 sont mises à jour : le compte est créé à l'inscription (ligne `users` avec `email_verified_at` nul) mais aucune session n'est ouverte avant la confirmation, et le lien peut être renvoyé. Le scénario de référence et la démonstration (étape 2) incluent la confirmation de l'adresse. Aucun changement de schéma : `users.email_verified_at` existe déjà, le contrôle est fait par le service de connexion. Un compte jamais confirmé conserve son e-mail et son pseudo en base, ce qui bloque la réinscription avec la même adresse tant que le compte n'est pas nettoyé ou la confirmation refaite.
+- **Revoir si** : la confirmation obligatoire dégrade trop l'inscription (abandon, e-mails non reçus, quota Mailjet de 200 e-mails par jour).
+
+### D-016 · Signalement d'un joueur et pages d'information et légales
+
+- **Contexte** : D-007 limitait le signalement à une chasse ou à un organisateur. Un joueur peut aussi avoir un comportement à signaler (pseudo inapproprié, par exemple). Par ailleurs, le cahier ne prévoyait aucune page d'information ni page légale, alors qu'une application qui collecte des données personnelles doit informer ses utilisateurs (RGPD).
+- **Options** :
+  - 1 : Signalement limité aux chasses et aux organisateurs, pas de pages d'information
+  - 2 : Signalement étendu à tout utilisateur, ajout des pages FAQ, Contact, Conditions d'utilisation, Politique de confidentialité et Mentions légales.
+- **Décision** : Option 2, pages classées Must.
+- **Raison** : la modération reste cohérente (toute cible de signalement est une chasse ou un compte) et les pages légales sont nécessaires pour documenter les traitements de données et les conditions d'usage.
+- **Conséquences** : US-7.1 et la matrice des permissions parlent d'un utilisateur, organisateur ou joueur. Aucun changement de schéma : `reports.target_user_id` vise déjà n'importe quel compte. Nouveau module M8 (US-8.1 à US-8.5), pages publiques accessibles sans connexion. Charge supplémentaire pour le jalon 3 (risque R1). La page Contact affiche seulement une adresse e-mail, sans formulaire, pour ne pas consommer le quota Mailjet.
+- **Revoir si** : la charge du jalon 3 devient trop importante (retour en Should pour la FAQ, par exemple).
 
 ## Qualité, CI/CD et documentation
 

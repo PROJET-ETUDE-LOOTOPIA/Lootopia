@@ -13,11 +13,12 @@
   - [4.5 API REST avec Express](#45-api-rest-avec-express)
   - [4.6 PostgreSQL](#46-postgresql)
   - [4.7 Docker](#47-docker)
-- [5. Organisation du code côté serveur](#5-organisation-du-code-côté-serveur)
-- [6. Services externes](#6-services-externes)
-- [7. Outils de test déjà en place](#7-outils-de-test-déjà-en-place)
-- [8. Outillage CI et qualité](#8-outillage-ci-et-qualité)
-- [9. Références](#9-références)
+- [5. Organisation du code côté backend](#5-organisation-du-code-côté-backend)
+- [6. Organisation du code côté frontend](#6-organisation-du-code-côté-frontend)
+- [7. Services externes](#7-services-externes)
+- [8. Outils de test déjà en place](#8-outils-de-test-déjà-en-place)
+- [9. Outillage CI et qualité](#9-outillage-ci-et-qualité)
+- [10. Références](#10-références)
 
 ## 1. Objet et statut du document
 
@@ -73,10 +74,10 @@ Le front-end ne porte pas les règles métier, la validation des étapes et la c
 - Un seul langage pour toute l'équipe, ce qui simplifie les revues de code et permet à chaque membre d'intervenir des deux côtés.
 - Le typage statique rend les règles du projet plus explicites : statuts d'une chasse (`draft`, `published`, `closing`, `closed`), de compte (`active`, `deleted`, `banned`) et de participation sont des ensembles de valeurs que le compilateur peut vérifier. Le modèle de données définit ces énumérations, elles se traduisent directement en types.
 - La contrainte de reprise du code par une autre équipe est mieux servie par un code dont les entrées et sorties sont décrites par des types.
-- Les outils de test sont déjà configurés pour TypeScript dans le dépôt (voir la section 7).
+- Les outils de test sont déjà configurés pour TypeScript dans le dépôt (voir la section 8).
 - Enfin, TypeScript est connu et plus ou moins maitrisé par tous les membres de l'équipe.
 
-**Point d'attention.** Le typage n'existe qu'à la compilation. Les données reçues par l'API restent à valider à l'exécution : le choix de la bibliothèque de validation n'est pas encore fait (section 9).
+**Point d'attention.** Le typage n'existe qu'à la compilation. Les données reçues par l'API restent à valider à l'exécution : le choix de la bibliothèque de validation est traité dans l'[issue #50](https://github.com/PROJET-ETUDE-LOOTOPIA/Lootopia/issues/50).
 
 ### 4.2 React
 
@@ -88,8 +89,9 @@ Le front-end ne porte pas les règles métier, la validation des étapes et la c
 - C'est une bibliothèque très répandue, avec un écosystème d'outils de test et d'accessibilité assez large.
 - React s'intègre sans difficulté avec une PWA (voir 4.3) et avec TypeScript.
 - Les outils de test des composants (React Testing Library) sont déjà installés dans le dépôt.
+- Le front est lancé en développement et construit pour la production avec Vite (`frontend/vite.config.mts`). En développement, Vite relaie vers le backend toute demande qui commence par `/api`, ce qui permet au front d'appeler l'API sans connaître son adresse.
 
-**Point d'attention.** React ne fournit pas à lui seul le routage, ni la gestion de l'état partagé. Ces choix complémentaires ne sont pas encore faits (section 9).
+**Point d'attention.** React ne fournit pas à lui seul le routage, ni la gestion de l'état partagé. Ces choix complémentaires ne sont pas encore faits.
 
 ### 4.3 PWA pour le mobile
 
@@ -126,7 +128,7 @@ Le front-end ne porte pas les règles métier, la validation des étapes et la c
 
 - Express est un framework qui se limite au routage et aux middlewares. Cela permet d'organiser facilement le code et convient donc à la décision Q11 (« une règle métier, un service »), car les règles métier restent dans des services indépendants du framework HTTP, et les routes ne font que les appeler.
 - Les mécanismes dont le projet a besoin se branchent comme des middlewares : authentification, contrôle des droits, limitation du débit des tentatives de réponse (Q16) et des envois d'e-mails.
-- Les tests d'intégration de l'API sont déjà outillés avec Supertest (section 7). Un test doit en particulier parcourir toutes les réponses de l'API pour vérifier qu'aucune ne contient la réponse attendue d'une étape (Q23).
+- Les tests d'intégration de l'API sont déjà outillés avec Supertest (section 8). Un test doit en particulier parcourir toutes les réponses de l'API pour vérifier qu'aucune ne contient la réponse attendue d'une étape (Q23).
 
 **Point d'attention.** Express impose très peu de structure donc l'organisation doit venir de l'équipe.
 
@@ -276,7 +278,7 @@ backend/
             └── signalement.router.test.ts
 ```
 
-## 5. Organisation du code côté frontend
+## 6. Organisation du code côté frontend
 
 Un dossier par domaine ou feature, chaque feature découpée en sous-feature qui ont chacun leur page et leurs composants, et chaque composant isolé dans son propre dossier avec son CSS et son test.
 
@@ -315,7 +317,7 @@ frontend/
                         └── FormulaireInscription.test.tsx
 ```
 
-## 6. Services externes
+## 7. Services externes
 
 | Service | Usage | Justification du choix | Limites à connaître |
 | --- | --- | --- | --- |
@@ -324,7 +326,7 @@ frontend/
 
 Conditions de mise en oeuvre retenues pour Mailjet : clé d'API dans une variable d'environnement, permissions réduites à l'envoi, authentification à deux facteurs sur le compte. Les identifiants OAuth Google ne sont jamais fournis à l'IA (politique d'usage de l'IA).
 
-## 7. Outils de test déjà en place
+## 8. Outils de test déjà en place
 
 Le dépôt contient déjà la configuration suivante (voir les fichiers `package.json` de `backend/` et `frontend/`) :
 
@@ -335,15 +337,18 @@ Le dépôt contient déjà la configuration suivante (voir les fichiers `package
 
 Les tests s'exécutent par `npm test` à la racine. Le détail se trouve dans [Structure des tests](docs/tests/structure-des-tests.md) et [Pipelines CI](docs/ci/pipelines.md).
 
-## 8. Outillage CI et qualité
+## 9. Outillage CI et qualité
 
 | Outil | Rôle | Documentation |
 | --- | --- | --- |
 | Husky | Hooks git : vérification du message de commit (Conventional Commits) et du nom de branche avant push | [Git hooks](docs/ci/hooks.md) |
 | GitHub Actions | Pipelines CI : tests, lint, formatage, vérification du titre des PR, changelog et tag de version | [Pipelines CI](docs/ci/pipelines.md) |
 | ESLint | Analyse statique et vérification des conventions de nommage du code, configuré selon les règles de [CONTRIBUTING.md](CONTRIBUTING.md) | [Lint et formatage](docs/ci/pipelines.md#lint-et-formatage) |
+| Prettier | Formatage automatique du code, vérifié en CI par `npm run format:check`. `eslint-config-prettier` évite les conflits avec ESLint | [Lint et formatage](docs/ci/pipelines.md#lint-et-formatage) |
+| lint-staged | Lance ESLint et Prettier sur les seuls fichiers indexés, depuis le hook `pre-commit` | [Lint et formatage avant commit](docs/ci/hooks.md#lint-et-formatage-avant-commit) |
+| SonarQube | Analyse de la qualité et de la sécurité du code à chaque PR vers `develop` ou `main` (workflow `sonar.yml`). Quality Gate temporairement non bloquant | [Sonar](docs/ci/pipelines.md#sonar) |
 
-## 9. Références
+## 10. Références
 
 - [Cahier des charges](docs/cadrage/cahier-des-charges.md)
 - [Journal des décisions](docs/cadrage/journal-des-decisions.md)

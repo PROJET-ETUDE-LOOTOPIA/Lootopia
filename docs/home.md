@@ -15,6 +15,7 @@ Sommaire de la documentation du projet.
 ## Conception
 
 - [Modèle de données](conception/modele-de-donnees.md)
+- [Routes de l'API](conception/api.md)
 
 ## CI
 

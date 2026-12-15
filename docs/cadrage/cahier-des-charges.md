@@ -450,7 +450,7 @@ Les questions de la version 0.2 ont été tranchées en équipe et intégrées d
 - **Bannissement** : adresse non conservée, e-mail aux joueurs maintenu (D-018, RM12).
 - **Durée maximale en fermeture** : 30 jours (D-019, RM11, RM15).
 - **Temps de jeu** : signal toutes les 30 s, seuil d'inactivité de 60 s (D-020, US-4.6).
-- **Remplacement de Mailjet** : Brevo (D-021, 5.3).
+- **Solution de remplacement de Mailjet** : Brevo, Mailjet restant le fournisseur retenu (D-021, 5.3).
 - **Fréquence de la tâche de fermeture** : toutes les minutes (D-022, RM15).
 - **Compte non confirmé** : le compte est créé à l'inscription mais ne peut pas se connecter avant confirmation de l'e-mail (RM16, D-023).
 

@@ -154,7 +154,7 @@ CREATE TABLE badges (
     code             text NOT NULL DEFAULT 'completion',
     awarded_at       timestamptz NOT NULL DEFAULT now(),
 
-    CONSTRAINT badges_one_per_code UNIQUE (participation_id, code)
+    CONSTRAINT badges_one_per_participation UNIQUE (participation_id)
 );
 
 CREATE TABLE reports (

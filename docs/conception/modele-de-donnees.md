@@ -6,11 +6,11 @@
 | **Version** | 0.2 (brouillon) |
 | **Date** | 29/10/2026 |
 | **Statut** | Proposition à valider par l'équipe, référent Données et sécurité |
-| **Documents liés** | [Synthèse des réponses du jalon 2](synthese-reponses-jalon-2.md), [Cahier des charges](../cadrage/cahier-des-charges.md), [schema.sql](../../deploiement/sql/schema.sql) |
+| **Documents liés** | [Cahier des charges](../cadrage/cahier-des-charges.md), [schema.sql](../../deploiement/sql/schema.sql) |
 
 Ce document décrit le modèle de données proposé pour répondre au cahier des charges v1.4 et aux décisions du 29/10/2026.
 
-Déclaration d'usage de l'IA : Le squelette de ce modèle de données à été rédigé par l'IA en se basant sur le cahier des charges afin d'avoir une base puis il a été retravaillé entièrement par l'équipe.
+Déclaration d'usage de l'IA : Le squelette de ce modèle de données a été rédigé par l'IA en se basant sur le cahier des charges afin d'avoir une base puis il a été retravaillé entièrement par l'équipe.
 
 ## 1. Principes globaux
 
@@ -49,6 +49,9 @@ classDiagram
         +account_type : account_type
         +status : account_status
         +email_verified_at : timestamptz [0..1]
+        +created_at : timestamptz
+        +deleted_at : timestamptz [0..1]
+        +banned_at : timestamptz [0..1]
     }
     class Hunts {
         +id : uuid
@@ -61,29 +64,38 @@ classDiagram
         +closing_at : timestamptz [0..1]
         +closed_at : timestamptz [0..1]
         +end_reason : hunt_end_reason [0..1]
+        +published_at : timestamptz [0..1]
+        +created_at : timestamptz
+        +updated_at : timestamptz
     }
     class Steps {
         +id : uuid
         +position : int
+        +title : text
         +instruction : text
         +expected_answer : text
         +expected_answer_normalized : text
+        +created_at : timestamptz
     }
     class Participations {
         +id : uuid
         +status : participation_status
         +last_validated_position : int
         +active_seconds : int
+        +started_at : timestamptz
+        +last_activity_at : timestamptz
         +completed_at : timestamptz [0..1]
         +closure_notified_at : timestamptz [0..1]
     }
     class Attempts {
         +id : uuid
+        +attempted_at : timestamptz
         +is_correct : boolean
     }
     class Badges {
         +id : uuid
         +code : text
+        +awarded_at : timestamptz
     }
     class AuthTokens {
         +id : uuid
@@ -91,10 +103,12 @@ classDiagram
         +token_hash : text
         +expires_at : timestamptz
         +used_at : timestamptz [0..1]
+        +created_at : timestamptz
     }
     class Reports {
         +id : uuid
         +reason : text
+        +created_at : timestamptz
     }
 
     Hunts "1" *-- "1..*" Steps : contient
@@ -126,13 +140,13 @@ classDiagram
 
 | Entité | Rôle | Points de conception | Règles liées |
 | --- | --- | --- | --- |
-| `users` | Compte | E-mail unique sans tenir compte de la casse. Mot de passe haché, nul pour un compte Google. `google_subject` identifiant unique côté Google. Type de compte `user` ou `admin`, statut `active`, `deleted` ou `banned`. Un compte supprimé ou banni n'a plus aucune donnée personnelle. | US-1.1, RM11, RM12, Q1, Q6 |
-| `auth_tokens` | Jetons de confirmation d'e-mail et de réinitialisation | Seul le hachage du jeton est stocké. Expiration et date d'utilisation pour l'usage unique. | US-1.5, US-1.6, Q2 |
-| `hunts` | Chasse | Propriétaire jamais nul. Statut `draft`, `published`, `closing` (participations en cours à terminer) ou `closed`, avec `end_reason` qui distingue une suppression d'organisateur (`owner_deleted`) d'une date de fermeture atteinte (`closing_date_reached`). Un bannissement ne passe jamais par `closed` : la chasse est supprimée. Chasse privée : code de 6 caractères majuscules et chiffres, obligatoire si privée, interdit si publique. Date de fermeture optionnelle (`closes_at`), surveillée par une tâche planifiée qui déclenche la même mécanique de fermeture que RM11. | RM1, RM3, RM14, RM15, Q5, Q18 |
+| `users` | Compte | E-mail unique sans tenir compte de la casse. Mot de passe haché, nul pour un compte Google. `google_subject` identifiant unique côté Google. Type de compte `user` ou `admin`, statut `active`, `deleted` ou `banned`. Le compte est créé à l'inscription avec `email_verified_at` nul et ne peut pas se connecter tant que cette date n'est pas renseignée (RM16). Un compte supprimé ou banni n'a plus aucune donnée personnelle. | US-1.1, US-1.2, RM11, RM12, RM16 |
+| `auth_tokens` | Jetons de confirmation d'e-mail et de réinitialisation | Seul le hachage du jeton est stocké. Expiration et date d'utilisation pour l'usage unique. | US-1.5, US-1.6 |
+| `hunts` | Chasse | Propriétaire jamais nul. Statut `draft`, `published`, `closing` (participations en cours à terminer) ou `closed`, avec `end_reason` qui distingue une suppression d'organisateur (`owner_deleted`) d'une date de fermeture atteinte (`closing_date_reached`). Un bannissement ne passe jamais par `closed` : la chasse est supprimée. Chasse privée : code de 6 caractères majuscules et chiffres, obligatoire si privée, interdit si publique. Date de fermeture optionnelle (`closes_at`), surveillée par une tâche planifiée qui déclenche la même mécanique de fermeture que RM11. | RM1, RM3, RM14, RM15 |
 | `steps` | Étape | Position unique par chasse. Pas renumérotée à la suppression d'une étape. Réponse attendue et sa forme normalisée. | RM5, RM6, RM8, RM9, US-3.2 |
-| `participations` | Participation d'un joueur | Unique par (chasse, joueur). `last_validated_position` est la position de la dernière étape validée (0 si aucune) : l'étape courante est la plus petite position de `steps` strictement supérieure à cette valeur, la progression est écrite à chaque validation. Aucun résultat à cette recherche signifie que la chasse est terminée (RM7). Temps de jeu en secondes, compteur mis à jour par le serveur pendant que le joueur joue, figé à la fin. Date d'envoi de l'e-mail de prévenance de fermeture. | RM2, RM7, Q4, Q5, Q15, US-4.x |
-| `attempts` | Tentative de réponse | Étape, date, réussite. Pas de saisie brute. Sert au nombre d'essais du récapitulatif et à la limitation. | US-4.3, US-5.2, Q16 |
-| `badges` | Badge de complétion | Table dédiée, une ligne par participation et par code.. | US-5.1 |
+| `participations` | Participation d'un joueur | Unique par (chasse, joueur). `last_validated_position` est la position de la dernière étape validée (0 si aucune) : l'étape courante est la plus petite position de `steps` strictement supérieure à cette valeur, la progression est écrite à chaque validation. Aucun résultat à cette recherche signifie que la chasse est terminée (RM7). Temps de jeu en secondes, compteur mis à jour par le serveur pendant que le joueur joue, figé à la fin. Date d'envoi de l'e-mail de prévenance de fermeture. | RM2, RM7, US-4.x |
+| `attempts` | Tentative de réponse | Étape, date, réussite. Pas de saisie brute. Sert au nombre d'essais du récapitulatif et à la limitation. | US-4.3, US-5.2 |
+| `badges` | Badge de complétion | Table dédiée, au plus un badge par participation. | US-5.1 |
 | `reports` | Signalement | Une cible, chasse ou compte. Motif obligatoire. | US-7.1, US-7.2 |
 
 ## 4. Diagrammes d'états
@@ -171,7 +185,7 @@ Il n'y a pas de retour de `completed` vers `in_progress` : une chasse ne se rejo
 
 ```mermaid
 stateDiagram-v2
-    [*] --> active : inscription
+    [*] --> active : inscription (connexion impossible tant que email_verified_at est nul, RM16)
     active --> deleted : suppression volontaire (RM11), donnees personnelles videes
     active --> banned : bannissement par un Admin (RM12), donnees personnelles videes
     deleted --> [*]
@@ -182,19 +196,19 @@ stateDiagram-v2
 
 Les deux opérations ont des effets différents et restent deux services applicatifs distincts, chacun dans une seule transaction.
 
-**Suppression volontaire (RM11, Q5)**, dans une transaction :
+**Suppression volontaire (RM11)**, dans une transaction :
 
 1. Relever les joueurs ayant une participation en cours sur les chasses publiées du compte
 2. Vider e-mail, pseudo, mot de passe et identifiant Google, passer le statut à `deleted` et renseigner `deleted_at`.
 3. Supprimer les brouillons du compte.
-4. Passer ses chasses publiées à `closing`, ou directement à `closed` s'il n'y a aucune participation en cours.
+4. Passer ses chasses publiées à `closing`, ou directement à `closed` s'il n'y a aucune participation en cours. Dans les deux cas, `end_reason = owner_deleted` et `closing_at` sont renseignés, et `closed_at` l'est aussi en cas de fermeture directe.
 5. Supprimer ses propres participations de joueur, puis vérifier les chasses `closing` dont il était le dernier joueur en cours : elles passent à `closed`.
 6. Supprimer ses jetons en attente et fermer ses sessions.
 7. Après validation de la transaction, envoyer l'e-mail de prévenance aux joueurs relevés et renseigner `closure_notified_at`.
 
 Plus tard, quand la dernière participation en cours d'une chasse `closing` se termine (RM7), le service de validation d'étape passe la chasse à `closed`.
 
-**Bannissement (RM12, Q6)**, dans une transaction :
+**Bannissement (RM12)**, dans une transaction :
 
 1. Relever les joueurs ayant une participation en cours sur les chasses du compte banni.
 2. Vider les données personnelles du compte, passer le statut à `banned` et renseigner `banned_at`.
@@ -208,7 +222,7 @@ L'identifiant du compte banni reste dans les signalements qui le visaient. Comme
 
 1. Sélectionner les chasses `published` dont `closes_at` est dépassé.
 2. Pour chacune, relever ses participations en cours.
-3. Passer la chasse à `closing` (avec `end_reason = closing_date_reached` et `closing_at` à l'heure du traitement) s'il en reste, ou directement à `closed` (avec `closed_at`) sinon.
+3. Passer la chasse à `closing` (avec `end_reason = closing_date_reached` et `closing_at` à l'heure du traitement) s'il en reste, ou directement à `closed` sinon (avec `end_reason`, `closing_at` et `closed_at` tous renseignés, comme l'impose la contrainte `hunts_ending_fields`).
 
 Contrairement à la suppression volontaire, aucun e-mail n'est envoyé car la date de fermeture était fixée par l'Organisateur et connue à l'avance des joueurs. Comme pour la suppression volontaire, le passage ultérieur de `closing` à `closed` est pris en charge par le service de validation d'étape quand la dernière participation en cours se termine (RM7), quel que soit `end_reason`.
 

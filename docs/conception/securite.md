@@ -69,7 +69,7 @@ La stack retenue au jalon 2 est React, Node.js, TypeScript, une API REST Express
 | Les mêmes règles s'appliquent au nouveau mot de passe choisi lors d'une réinitialisation | US-1.6 |
 | Les règles sont vérifiées par le serveur, pas seulement par le formulaire | Exigence 5.1 |
 
-La majuscule, la minuscule et la longueur maximale ne figurent pas encore dans US-1.1 : le cahier des charges est à mettre à jour.
+Ces règles sont reprises dans US-1.1 depuis la version 1.8 du cahier des charges.
 
 ### 2.3 Ne pas révéler l'existence d'un compte
 

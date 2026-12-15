@@ -3,9 +3,9 @@
 | | |
 | --- | --- |
 | **Document** | Diagrammes de cas d'usage, Lootopia (MVP) |
-| **Version** | 0.3 (brouillon) |
+| **Version** | 1.0 |
 | **Date** | 15/12/2026 |
-| **Statut** | À relire et valider par l'équipe |
+| **Statut** | Validé par l'équipe |
 | **Documents liés** | [Cahier des charges](../cadrage/cahier-des-charges.md), [Journal des décisions](../cadrage/journal-des-decisions.md) |
 
 ### Historique des versions
@@ -14,7 +14,7 @@
 | --- | --- | --- |
 | 0.1 | 27/11/2026 | Création : vue d'ensemble, un diagramme par acteur, double rôle Joueur et Organisateur|
 | 0.2 | 15/12/2026 | Ajout de "Se déconnecter", "Confirmer son e-mail", "Accéder à Mes chasses" et "Accéder à Mes participations". "Voir les chasses", "Rejoindre une chasse" et "Créer une chasse" rattachés à l'Utilisateur connecté|
-| 0.3 | 15/12/2026 | Un Admin peut supprimer son propre compte. |
+| 1.0 | 15/12/2026 | Un Admin peut supprimer son propre compte. |
 
 Ce document décrit ce que chaque acteur peut faire dans l'application. Il s'appuie sur la section 2 (acteurs, rôles et permissions), la section 3.2 (règles métier) et la section 4 (spécifications fonctionnelles) du cahier des charges. Les identifiants `US-x.y` et `RMx` renvoient au cahier des charges. Les identifiants de routes (`A6`, `O12`, etc.) renvoient au document des routes de l'API.
 

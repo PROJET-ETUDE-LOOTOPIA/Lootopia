@@ -6,19 +6,19 @@
 | **Version** | 0.3 (brouillon) |
 | **Date** | 15/12/2026 |
 | **Statut** | À relire et valider par l'équipe |
-| **Documents liés** | [Cahier des charges](../cadrage/cahier-des-charges.md), [Journal des décisions](../cadrage/journal-des-decisions.md), document des routes de l'API (`docs/conception/api.md`, en cours de relecture) |
+| **Documents liés** | [Cahier des charges](../cadrage/cahier-des-charges.md), [Journal des décisions](../cadrage/journal-des-decisions.md) |
 
 ### Historique des versions
 
 | Version | Date | Modifications |
 | --- | --- | --- |
-| 0.1 | 27/11/2026 | Création : vue d'ensemble, un diagramme par acteur, double rôle Joueur et Organisateur, points à valider CU-1 à CU-3 |
-| 0.2 | 15/12/2026 | CU-2 : ajout de « Se déconnecter », « Confirmer son e-mail », « Accéder à Mes chasses » et « Accéder à Mes participations ». CU-3 : « Voir les chasses », « Rejoindre une chasse » et « Créer une chasse » rattachés à l'Utilisateur connecté, comme dans les routes de l'API. CU-1 reste ouvert |
-| 0.3 | 15/12/2026 | CU-1 : un Admin peut supprimer son propre compte (réponse de l'équipe sur la PR #61). CU-2 et CU-3 confirmés en l'état par l'équipe, modifiables plus tard |
+| 0.1 | 27/11/2026 | Création : vue d'ensemble, un diagramme par acteur, double rôle Joueur et Organisateur|
+| 0.2 | 15/12/2026 | Ajout de "Se déconnecter", "Confirmer son e-mail", "Accéder à Mes chasses" et "Accéder à Mes participations". "Voir les chasses", "Rejoindre une chasse" et "Créer une chasse" rattachés à l'Utilisateur connecté|
+| 0.3 | 15/12/2026 | Un Admin peut supprimer son propre compte. |
 
 Ce document décrit ce que chaque acteur peut faire dans l'application. Il s'appuie sur la section 2 (acteurs, rôles et permissions), la section 3.2 (règles métier) et la section 4 (spécifications fonctionnelles) du cahier des charges. Les identifiants `US-x.y` et `RMx` renvoient au cahier des charges. Les identifiants de routes (`A6`, `O12`, etc.) renvoient au document des routes de l'API.
 
-Déclaration d'usage de l'IA : ce document a été rédigé avec l'aide de Claude (Anthropic) à partir du cahier des charges, du document des routes de l'API et de la liste des acteurs fournie par l'équipe. Il est à relire et valider par l'équipe.
+Déclaration d'usage de l'IA : Le squelette de ce document a été rédigé avec l'aide de Claude (Anthropic) à partir du cahier des charges, du document des routes de l'API et de la liste des acteurs fournie par l'équipe. La relecture, la reformulation et la validation sont réalisées par l'équipe.
 
 ## Table des matières
 
@@ -42,23 +42,21 @@ Déclaration d'usage de l'IA : ce document a été rédigé avec l'aide de Claud
 | Utilisateur connecté | Toute personne authentifiée, quel que soit son type de compte. | Session active |
 | Joueur | Utilisateur connecté qui a rejoint une chasse. | Rôle par chasse (RM2, RM10) |
 | Organisateur | Utilisateur connecté qui a créé une chasse. | Rôle par chasse (RM1, RM10) |
-| Admin | Utilisateur connecté dont le compte est de type Admin. Ce type n'est jamais proposé à l'inscription. | Type de compte (section 2) |
+| Admin | Utilisateur connecté dont le compte est de type Admin. Ce type n'est jamais proposé à l'inscription. | Type de compte |
 
-Il n'existe pas de rôle global Joueur ou Organisateur. Un même utilisateur est Organisateur des chasses qu'il a créées et Joueur des chasses qu'il a rejointes (RM10). Ce rôle par chasse s'applique aussi à un Admin (section 2 du cahier des charges).
-
-C'est donc l'Utilisateur connecté qui voit les chasses, en rejoint une ou en crée une. Il devient Joueur de la chasse qu'il rejoint, et Organisateur de la chasse qu'il crée. Les cas d'usage du Joueur et de l'Organisateur ne portent que sur une chasse où il a déjà ce rôle.
+Il n'existe pas de rôle global Joueur ou Organisateur. Un même utilisateur est Organisateur des chasses qu'il a créées et Joueur des chasses qu'il a rejointes (RM10). Ce rôle par chasse s'applique aussi à un Admin.
 
 ## 2. Lecture des diagrammes
 
-Les diagrammes sont écrits en Mermaid, qui n'a pas de type « cas d'usage » natif. La notation UML est donc reproduite ainsi :
+Les diagrammes sont écrits en Mermaid et la notation UML est la suivante :
 
 | Élément UML | Représentation |
 | --- | --- |
 | Acteur | Rectangle aux coins arrondis, fond foncé |
 | Cas d'usage | Forme ovale (stade) |
-| Frontière du système | Cadre « Système Lootopia » |
+| Frontière du système | Cadre "Système Lootopia" |
 | Association acteur et cas d'usage | Trait plein |
-| Généralisation entre acteurs | Flèche en pointillés libellée « hérite de », de l'acteur spécialisé vers l'acteur général |
+| Généralisation entre acteurs | Flèche en pointillés libellée "hérite de", de l'acteur spécialisé vers l'acteur général |
 
 Un acteur spécialisé peut réaliser tous les cas d'usage de l'acteur général. Par exemple, un Joueur est un Utilisateur connecté, il peut donc signaler une chasse ou supprimer son compte.
 
@@ -161,14 +159,14 @@ flowchart LR
 
 | Cas d'usage | Description et règles | Référence |
 | --- | --- | --- |
-| S'inscrire | Création d'un compte avec pseudo, e-mail et mot de passe, ou via Google. Aucun rôle à choisir. Le message « un e-mail est envoyé » s'affiche que l'adresse soit déjà utilisée ou non. Un lien de confirmation de l'e-mail est envoyé. | US-1.1, routes A1 et A5 |
+| S'inscrire | Création d'un compte avec pseudo, e-mail et mot de passe, ou via Google. Aucun rôle à choisir. Le message "un e-mail est envoyé" s'affiche que l'adresse soit déjà utilisée ou non. Un lien de confirmation de l'e-mail est envoyé. | US-1.1, routes A1 et A5 |
 | Se connecter | Connexion par e-mail et mot de passe, ou via Google. Message générique si les identifiants sont invalides. Un compte supprimé ou banni ne peut pas se connecter. | US-1.2, routes A4 et A5 |
 | Réinitialiser un mot de passe oublié | Demande par e-mail, lien à usage unique et à durée limitée. La réponse ne confirme pas l'existence du compte. Toutes les sessions actives sont invalidées après la réinitialisation. | US-1.6, routes A8 et A9 |
-| Confirmer son e-mail | Ouverture du lien de confirmation reçu après l'inscription, à usage unique et à durée limitée. Le lien fonctionne avec ou sans session, ce cas d'usage est donc aussi rattaché à l'Utilisateur connecté. Le compte reste utilisable avant confirmation, avec un rappel affiché. | US-1.5, route A2 |
+| Confirmer son e-mail | Ouverture du lien de confirmation reçu après l'inscription, à usage unique et à durée limitée. Le lien fonctionne avec ou sans session, ce cas d'usage est donc aussi rattaché à l'Utilisateur connecté. | US-1.5, route A2 |
 
 ### 4.2 Utilisateur connecté
 
-Ces cas d'usage sont accessibles à toute personne connectée, donc aussi au Joueur, à l'Organisateur et à l'Admin par généralisation.
+Ces cas d'usage sont accessibles à toute personne connectée (Joueur, Organisateur et Admin).
 
 ```mermaid
 flowchart LR
@@ -190,7 +188,7 @@ flowchart LR
         U4(["Créer une chasse"])
         U5(["Accéder à Mes chasses"])
         U6(["Accéder à Mes participations"])
-        U7(["Signaler une chasse ou un organisateur"])
+        U7(["Signaler une chasse, un organisateur ou un joueur"])
         U8(["Supprimer son compte"])
     end
 
@@ -221,7 +219,7 @@ flowchart LR
 
 ### 4.3 Joueur
 
-Ces cas d'usage portent sur une chasse que l'utilisateur a rejointe (section 4.2, « Rejoindre une chasse »).
+Ces cas d'usage portent sur une chasse que l'utilisateur a rejointe.
 
 ```mermaid
 flowchart LR
@@ -249,7 +247,7 @@ flowchart LR
 
 ### 4.4 Organisateur
 
-Ces cas d'usage portent sur une chasse que l'utilisateur a créée (section 4.2, « Créer une chasse »).
+Ces cas d'usage portent sur une chasse que l'utilisateur a créée.
 
 ```mermaid
 flowchart LR
@@ -327,12 +325,4 @@ Règles associées :
 - Créer une chasse rend son créateur Organisateur de cette chasse uniquement (RM1).
 - Rejoindre une chasse rend l'utilisateur Joueur de cette chasse uniquement (RM2).
 - Un Organisateur ne peut pas rejoindre sa propre chasse (US-4.1, réponse 403).
-- Un Admin peut aussi être Organisateur ou Joueur, selon les mêmes règles (section 2 et matrice 2.1 du cahier des charges).
-
-## 6. Points à valider
-
-| Réf. | Point | Statut | Décision ou question |
-| --- | --- | --- | --- |
-| CU-1 | Suppression du compte par un Admin | Décidé en v0.3 | Un Admin peut supprimer son propre compte, comme tout Utilisateur connecté (réponse de l'équipe sur la PR #61). C'est ce que montrent déjà les diagrammes par généralisation, et ce que permet la route A10 (`DELETE /api/me`). La question voisine « un Admin peut-il bannir un autre Admin, ou lui-même ? » reste ouverte dans le document des routes de l'API (point P6). |
-| CU-2 | Cas d'usage du cahier absents de la liste initiale | Traité en v0.2, confirmé en v0.3 | Les routes de l'API les prévoient tous en priorité Must. Ajoutés : « Se déconnecter » (A6), « Confirmer son e-mail » (A2, A3), « Accéder à Mes chasses » (O12) et « Accéder à Mes participations » (P6). La connexion via Google reste décrite dans « S'inscrire » et « Se connecter » (A5). Confirmé en l'état par l'équipe sur la PR #61, modifiable plus tard. |
-| CU-3 | Acteur des cas « Rejoindre une chasse » et « Créer une chasse » | Traité en v0.2, confirmé en v0.3 | Les routes P1 et O1 sont ouvertes à l'Utilisateur connecté, et la matrice 2.1 du cahier des charges dit de même. Les deux cas sont rattachés à l'Utilisateur connecté, ainsi que « Voir les chasses » (route C1, même raisonnement). Confirmé en l'état par l'équipe sur la PR #61, modifiable plus tard. |
+- Un Admin peut aussi être Organisateur ou Joueur.

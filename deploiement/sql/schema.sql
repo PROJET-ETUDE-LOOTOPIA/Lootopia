@@ -173,4 +173,17 @@ CREATE TABLE reports (
 
 CREATE INDEX reports_created_idx ON reports (created_at DESC);
 
+-- Sessions gardées par le serveur (express-session et connect-pg-simple).
+-- Les noms des colonnes sid, sess et expire sont imposés par connect-pg-simple,
+-- configuré avec tableName: 'sessions'. L'identifiant du compte est rangé dans
+-- sess (clé userId) pour fermer toutes les sessions d'un compte en une requête.
+CREATE TABLE sessions (
+    sid    varchar     PRIMARY KEY,
+    sess   json        NOT NULL,
+    expire timestamptz NOT NULL
+);
+
+CREATE INDEX sessions_expire_idx ON sessions (expire);
+CREATE INDEX sessions_user_idx ON sessions ((sess ->> 'userId'));
+
 COMMIT;

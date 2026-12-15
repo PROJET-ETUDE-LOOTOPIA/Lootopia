@@ -110,6 +110,11 @@ classDiagram
         +reason : text
         +created_at : timestamptz
     }
+    class Sessions {
+        +sid : varchar
+        +sess : json
+        +expire : timestamptz
+    }
 
     Hunts "1" *-- "1..*" Steps : contient
     Participations "1" *-- "0..*" Attempts : enregistre
@@ -119,6 +124,7 @@ classDiagram
     Users "1" -- "0..*" Hunts : organise
     Users "1" -- "0..*" Participations : joue
     Users "1" -- "0..*" AuthTokens : reçoit
+    Users "1" -- "0..*" Sessions : se connecte
     Users "1" -- "0..*" Reports : signale (auteur)
     Users "0..1" -- "0..*" Reports : cible
     Hunts "0..1" -- "0..*" Reports : cible
@@ -148,6 +154,7 @@ classDiagram
 | `attempts` | Tentative de réponse | Étape, date, réussite. Pas de saisie brute. Sert au nombre d'essais du récapitulatif et à la limitation. | US-4.3, US-5.2 |
 | `badges` | Badge de complétion | Table dédiée, au plus un badge par participation. | US-5.1 |
 | `reports` | Signalement | Une cible, chasse ou compte. Motif obligatoire. | US-7.1, US-7.2 |
+| `sessions` | Session d'un utilisateur connecté | Gardée par le serveur. L'identifiant du compte est rangé dans le contenu de la session, sans clé étrangère. Toutes les sessions d'un compte se ferment en une requête. | US-1.2, US-1.4, US-1.6, US-7.3 |
 
 ### 3.1 Dictionnaire des données
 
@@ -183,7 +190,7 @@ Contraintes de table :
 | `user_id` | `uuid` | Non | | Compte concerné, supprimé avec lui (`ON DELETE CASCADE`). |
 | `purpose` | `token_purpose` | Non | | `email_confirmation` ou `password_reset`. |
 | `token_hash` | `text` | Non | | Hachage du jeton, unique. Le jeton en clair n'existe que dans le lien envoyé. |
-| `expires_at` | `timestamptz` | Non | | Date d'expiration. Durée non décidée (point S7 du document de sécurité). |
+| `expires_at` | `timestamptz` | Non | | Date d'expiration : 5 minutes après la création (document de sécurité, section 4.2). |
 | `used_at` | `timestamptz` | Oui | | Date d'utilisation, pour l'usage unique. |
 | `created_at` | `timestamptz` | Non | `now()` | Date de création. |
 
@@ -273,6 +280,18 @@ Index : `attempts_participation_idx` sur (`participation_id`, `step_id`).
 | `created_at` | `timestamptz` | Non | `now()` | Date du signalement. |
 
 Contrainte de table : `reports_one_target`, exactement une cible (chasse ou compte). Index : `reports_created_idx` (liste Admin, du plus récent au plus ancien).
+
+#### `sessions`
+
+Table utilisée par `express-session` avec le store `connect-pg-simple` ([document de sécurité](securite.md), section 3). Les noms des colonnes sont imposés par `connect-pg-simple`, configuré avec `tableName: 'sessions'`.
+
+| Colonne | Type | Nul | Défaut | Contraintes et rôle |
+| --- | --- | --- | --- | --- |
+| `sid` | `varchar` | Non | | Clé primaire. Identifiant de session, seule information gardée par le navigateur, dans un cookie `HttpOnly`. |
+| `sess` | `json` | Non | | Contenu de la session. Contient l'identifiant du compte connecté (clé `userId`). |
+| `expire` | `timestamptz` | Non | | Date d'expiration : 7 jours (point S4 du document de sécurité). |
+
+Aucune clé étrangère vers `users` : le contenu de `sess` est géré par `express-session`. Les sessions d'un compte sont donc supprimées par les services, en une requête à la réinitialisation du mot de passe (US-1.6), à la suppression du compte (section 5, étape 6) et au bannissement (US-7.3).
 
 ## 4. Diagrammes d'états
 
@@ -373,4 +392,4 @@ Ces règles ne s'expriment pas simplement en base mais aussi par les services :
 
 ## 7. Points à définir
 
-- Stockage des sessions : aucune table ne les représente pour l'instant. Il dépend du choix entre session gardée par le serveur et jeton ([issue #50](https://github.com/PROJET-ETUDE-LOOTOPIA/Lootopia/issues/50)), alors que la suppression de compte (section 5, étape 6) et la réinitialisation du mot de passe (US-1.6) doivent fermer les sessions d'un compte
+Aucun point ouvert : le stockage des sessions est décrit dans la table `sessions` (section 3.1).

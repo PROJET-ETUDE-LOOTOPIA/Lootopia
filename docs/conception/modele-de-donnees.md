@@ -111,7 +111,7 @@ classDiagram
         +created_at : timestamptz
     }
     class Sessions {
-        +sid : varchar
+        +sid : varchar(32)
         +sess : json
         +expire : timestamptz
     }
@@ -287,7 +287,7 @@ Table utilisée par `express-session` avec le store `connect-pg-simple` ([docume
 
 | Colonne | Type | Nul | Défaut | Contraintes et rôle |
 | --- | --- | --- | --- | --- |
-| `sid` | `varchar` | Non | | Clé primaire. Identifiant de session, seule information gardée par le navigateur, dans un cookie `HttpOnly`. |
+| `sid` | `varchar(32)` | Non | | Clé primaire. Identifiant de session, seule information gardée par le navigateur, dans un cookie `HttpOnly`. `express-session` génère des identifiants de 32 caractères (24 octets aléatoires encodés en base64url). |
 | `sess` | `json` | Non | | Contenu de la session. Contient l'identifiant du compte connecté (clé `userId`). |
 | `expire` | `timestamptz` | Non | | Date d'expiration : 7 jours (point S4 du document de sécurité). |
 

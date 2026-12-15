@@ -178,7 +178,7 @@ CREATE INDEX reports_created_idx ON reports (created_at DESC);
 -- configuré avec tableName: 'sessions'. L'identifiant du compte est rangé dans
 -- sess (clé userId) pour fermer toutes les sessions d'un compte en une requête.
 CREATE TABLE sessions (
-    sid    varchar     PRIMARY KEY,
+    sid    varchar(32) PRIMARY KEY,
     sess   json        NOT NULL,
     expire timestamptz NOT NULL
 );

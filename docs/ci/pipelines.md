@@ -8,6 +8,7 @@
   - [Bloquer les push directs](#bloquer-les-push-directs)
   - [Tests manuels à effectuer](#tests-manuels-à-effectuer)
 - [Tests](#tests)
+- [Lint et formatage](#lint-et-formatage)
 - [Changelog et tag de version](#changelog-et-tag-de-version)
   - [Prérequis GitHub](#prérequis-github)
   - [Pousser sur `develop` protégée](#pousser-sur-develop-protégée)
@@ -59,6 +60,29 @@ Une fois activée, le seul moyen de faire arriver du code sur `main`/`develop` e
 ## Tests
 
 Le workflow [.github/workflows/tests.yml](../../.github/workflows/tests.yml) exécute les tests Jest du backend et du frontend sur chaque pull request et sur chaque push vers `develop` et `main`. Le job `run-tests` échoue si l'une des deux suites échoue. Pour qu'il bloque le merge, l'ajouter aux status checks obligatoires du ruleset, comme décrit dans [Rendre la vérification obligatoire](#rendre-la-vérification-obligatoire). Le détail de l'organisation des tests est dans [Structure des tests](../tests/structure-des-tests.md).
+
+Le même job vérifie aussi la qualité du code avant les tests : `npm run lint` (ESLint) puis `npm run format:check` (Prettier). Voir [Lint et formatage](#lint-et-formatage).
+
+## Lint et formatage
+
+La configuration est unique et située à la racine du dépôt :
+
+- [eslint.config.mjs](../../eslint.config.mjs) : règles ESLint (`@eslint/js`, `typescript-eslint`, `eslint-plugin-react-hooks` pour le frontend). Les variables globales sont adaptées à chaque zone (Node pour `backend/`, navigateur pour `frontend/`, Jest pour les fichiers `*.test.*`).
+- [.prettierrc.json](../../.prettierrc.json) : règles de formatage. `eslint-config-prettier` désactive les règles ESLint de style pour éviter tout conflit entre les deux outils.
+- [.prettierignore](../../.prettierignore) : exclut notamment `package-lock.json` et `CHANGELOG.md` (généré par script).
+
+Commandes disponibles depuis la racine :
+
+```bash
+npm run lint           # analyse ESLint, échoue si une règle est enfreinte
+npm run lint:fix       # corrige automatiquement ce qui peut l'être
+npm run format         # reformate les fichiers avec Prettier
+npm run format:check   # vérifie le formatage sans modifier les fichiers
+```
+
+En local, le hook `pre-commit` exécute `lint-staged` sur les fichiers indexés (voir [Git hooks](hooks.md#lint-et-formatage-avant-commit)). Dans la CI, le workflow `tests.yml` rejoue `lint` et `format:check` sur l'ensemble du dépôt, ce qui couvre le cas d'un commit fait avec `--no-verify`.
+
+Le plugin `eslint-plugin-react` n'est pas installé, car React ne l'est pas encore (voir [Points à finaliser](../tests/structure-des-tests.md#points-à-finaliser)). Il pourra être ajouté à `eslint.config.mjs` avec l'arrivée du frontend.
 
 ## Changelog et tag de version
 
@@ -164,6 +188,16 @@ Puis :
 ## Sonar
 
 Le job `sonar.yml` lance l'analyse sonarqube lors d'une PR qui vise les branches `develop` ou `main`.
+
+### Quality Gate temporairement non bloquant
+
+Tant qu'aucun test n'est en place, la couverture de test fait échouer le Quality Gate. Pour ne pas bloquer le job, l'option `-Dsonar.qualitygate.wait=true` a été retirée des `args` du step `SonarQube Scan` dans `sonar.yml`. L'analyse est toujours exécutée et envoyée à SonarCloud, mais le job n'attend plus le résultat du Quality Gate.
+
+Une fois les tests et la génération du rapport de couverture en place :
+- Décommenter et compléter le step `Build and test` dans `sonar.yml` pour produire le rapport de couverture.
+- Remettre `-Dsonar.qualitygate.wait=true` dans les `args` du step `SonarQube Scan` et supprimer le commentaire TODO associé.
+
+Le check de décoration de PR posté directement par SonarCloud est indépendant du workflow. S'il reste en échec, il faut ajuster le Quality Gate (condition `Coverage on New Code`) dans SonarCloud ou retirer ce check des checks requis dans les settings GitHub.
 
 Pour configurer sonarqube dans le projet, il faut suivre les étapes suivantes : 
 - Créer le compte et l'organisation

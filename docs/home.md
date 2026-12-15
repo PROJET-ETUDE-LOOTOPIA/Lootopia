@@ -17,6 +17,7 @@ Sommaire de la documentation du projet.
 - [Parcours utilisateurs](conception/parcours-utilisateurs.md)
 - [Chartre graphique](conception/chartre-graphique.pdf)
 - [Diagrammes de cas d'usage](conception/cas-d-usage.md)
+- [Sécurité de l'application](conception/securite.md)
 
 ## CI
 

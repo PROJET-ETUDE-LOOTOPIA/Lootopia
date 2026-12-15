@@ -111,7 +111,7 @@ Les conventions s'appliquent à l'ensemble du projet (frontend et backend).
 | Element | Convention | Exemple |
 | --- | --- | --- |
 | Variables et fonctions | camelCase | `findByEmail`, `chasseStatut` |
-| Constantes | SCREAMING_SNAKE_CASE | `MAX_TENTATIVES`, `JWT_EXPIRATION` |
+| Constantes | SCREAMING_SNAKE_CASE | `MAX_TENTATIVES`, `DUREE_SESSION_JOURS` |
 | Classes | PascalCase | `NotFoundError` |
 | Types et interfaces | PascalCase | `Compte`, `ChassStatut` |
 | Enums | PascalCase (nom et valeurs) | `enum ChassStatut { Brouillon, Publie }` |

@@ -3,14 +3,21 @@
 | | |
 | --- | --- |
 | **Document** | Diagrammes de cas d'usage, Lootopia (MVP) |
-| **Version** | 0.1 (brouillon) |
-| **Date** | 27/11/2026 |
+| **Version** | 0.2 (brouillon) |
+| **Date** | 15/12/2026 |
 | **Statut** | À relire et valider par l'équipe |
-| **Documents liés** | [Cahier des charges](../cadrage/cahier-des-charges.md), [Journal des décisions](../cadrage/journal-des-decisions.md) |
+| **Documents liés** | [Cahier des charges](../cadrage/cahier-des-charges.md), [Journal des décisions](../cadrage/journal-des-decisions.md), document des routes de l'API (`docs/conception/api.md`, en cours de relecture) |
 
-Ce document décrit ce que chaque acteur peut faire dans l'application. Il s'appuie sur la section 2 (acteurs, rôles et permissions), la section 3.2 (règles métier) et la section 4 (spécifications fonctionnelles) du cahier des charges. Les identifiants `US-x.y` et `RMx` renvoient à ce document.
+### Historique des versions
 
-Déclaration d'usage de l'IA : ce document a été rédigé avec l'aide de Claude (Anthropic) à partir du cahier des charges et de la liste des acteurs fournie par l'équipe. Il est à relire et valider par l'équipe.
+| Version | Date | Modifications |
+| --- | --- | --- |
+| 0.1 | 27/11/2026 | Création : vue d'ensemble, un diagramme par acteur, double rôle Joueur et Organisateur, points à valider CU-1 à CU-3 |
+| 0.2 | 15/12/2026 | CU-2 : ajout de « Se déconnecter », « Confirmer son e-mail », « Accéder à Mes chasses » et « Accéder à Mes participations ». CU-3 : « Voir les chasses », « Rejoindre une chasse » et « Créer une chasse » rattachés à l'Utilisateur connecté, comme dans les routes de l'API. CU-1 reste ouvert |
+
+Ce document décrit ce que chaque acteur peut faire dans l'application. Il s'appuie sur la section 2 (acteurs, rôles et permissions), la section 3.2 (règles métier) et la section 4 (spécifications fonctionnelles) du cahier des charges. Les identifiants `US-x.y` et `RMx` renvoient au cahier des charges. Les identifiants de routes (`A6`, `O12`, etc.) renvoient au document des routes de l'API.
+
+Déclaration d'usage de l'IA : ce document a été rédigé avec l'aide de Claude (Anthropic) à partir du cahier des charges, du document des routes de l'API et de la liste des acteurs fournie par l'équipe. Il est à relire et valider par l'équipe.
 
 ## Table des matières
 
@@ -37,6 +44,8 @@ Déclaration d'usage de l'IA : ce document a été rédigé avec l'aide de Claud
 | Admin | Utilisateur connecté dont le compte est de type Admin. Ce type n'est jamais proposé à l'inscription. | Type de compte (section 2) |
 
 Il n'existe pas de rôle global Joueur ou Organisateur. Un même utilisateur est Organisateur des chasses qu'il a créées et Joueur des chasses qu'il a rejointes (RM10). Ce rôle par chasse s'applique aussi à un Admin (section 2 du cahier des charges).
+
+C'est donc l'Utilisateur connecté qui voit les chasses, en rejoint une ou en crée une. Il devient Joueur de la chasse qu'il rejoint, et Organisateur de la chasse qu'il crée. Les cas d'usage du Joueur et de l'Organisateur ne portent que sur une chasse où il a déjà ce rôle.
 
 ## 2. Lecture des diagrammes
 
@@ -71,21 +80,25 @@ flowchart LR
         V1(["S'inscrire"])
         V2(["Se connecter"])
         V3(["Réinitialiser un mot de passe oublié"])
+        V4(["Confirmer son e-mail"])
 
-        U1(["Signaler une chasse ou un organisateur"])
-        U2(["Supprimer son compte"])
+        U1(["Se déconnecter"])
+        U2(["Voir les chasses"])
+        U3(["Rejoindre une chasse"])
+        U4(["Créer une chasse"])
+        U5(["Accéder à Mes chasses"])
+        U6(["Accéder à Mes participations"])
+        U7(["Signaler une chasse ou un organisateur"])
+        U8(["Supprimer son compte"])
 
-        J1(["Voir les chasses"])
-        J2(["Rejoindre une chasse"])
-        J3(["Valider les étapes"])
-        J4(["Voir son résultat"])
-        J5(["Reprendre une chasse"])
+        J1(["Valider les étapes"])
+        J2(["Voir son résultat"])
+        J3(["Reprendre une chasse"])
 
-        O1(["Créer une chasse"])
-        O2(["Ajouter des étapes"])
-        O3(["Tester la chasse en mode essai"])
-        O4(["Publier la chasse"])
-        O5(["Suivre les participants"])
+        O1(["Ajouter des étapes"])
+        O2(["Tester la chasse en mode essai"])
+        O3(["Publier la chasse"])
+        O4(["Suivre les participants"])
 
         A1(["Voir les signalements"])
         A2(["Bannir un compte"])
@@ -94,21 +107,26 @@ flowchart LR
     V --- V1
     V --- V2
     V --- V3
+    V --- V4
 
+    U --- V4
     U --- U1
     U --- U2
+    U --- U3
+    U --- U4
+    U --- U5
+    U --- U6
+    U --- U7
+    U --- U8
 
     J --- J1
     J --- J2
     J --- J3
-    J --- J4
-    J --- J5
 
     O --- O1
     O --- O2
     O --- O3
     O --- O4
-    O --- O5
 
     A --- A1
     A --- A2
@@ -129,20 +147,23 @@ flowchart LR
         V1(["S'inscrire"])
         V2(["Se connecter"])
         V3(["Réinitialiser un mot de passe oublié"])
+        V4(["Confirmer son e-mail"])
     end
 
     V --- V1
     V --- V2
     V --- V3
+    V --- V4
 
     classDef acteur fill:#2b3a55,stroke:#2b3a55,color:#ffffff
 ```
 
 | Cas d'usage | Description et règles | Référence |
 | --- | --- | --- |
-| S'inscrire | Création d'un compte avec pseudo, e-mail et mot de passe, ou via Google. Aucun rôle à choisir. Le message « un e-mail est envoyé » s'affiche que l'adresse soit déjà utilisée ou non. Un lien de confirmation de l'e-mail est envoyé. | US-1.1, US-1.5 |
-| Se connecter | Connexion par e-mail et mot de passe, ou via Google. Message générique si les identifiants sont invalides. Un compte supprimé ou banni ne peut pas se connecter. | US-1.2 |
-| Réinitialiser un mot de passe oublié | Demande par e-mail, lien à usage unique et à durée limitée. La réponse ne confirme pas l'existence du compte. Toutes les sessions actives sont invalidées après la réinitialisation. | US-1.6 |
+| S'inscrire | Création d'un compte avec pseudo, e-mail et mot de passe, ou via Google. Aucun rôle à choisir. Le message « un e-mail est envoyé » s'affiche que l'adresse soit déjà utilisée ou non. Un lien de confirmation de l'e-mail est envoyé. | US-1.1, routes A1 et A5 |
+| Se connecter | Connexion par e-mail et mot de passe, ou via Google. Message générique si les identifiants sont invalides. Un compte supprimé ou banni ne peut pas se connecter. | US-1.2, routes A4 et A5 |
+| Réinitialiser un mot de passe oublié | Demande par e-mail, lien à usage unique et à durée limitée. La réponse ne confirme pas l'existence du compte. Toutes les sessions actives sont invalidées après la réinitialisation. | US-1.6, routes A8 et A9 |
+| Confirmer son e-mail | Ouverture du lien de confirmation reçu après l'inscription, à usage unique et à durée limitée. Le lien fonctionne avec ou sans session, ce cas d'usage est donc aussi rattaché à l'Utilisateur connecté. Le compte reste utilisable avant confirmation, avec un rappel affiché. | US-1.5, route A2 |
 
 ### 4.2 Utilisateur connecté
 
@@ -161,22 +182,45 @@ flowchart LR
 
     subgraph S["Système Lootopia"]
         direction TB
-        U1(["Signaler une chasse ou un organisateur"])
-        U2(["Supprimer son compte"])
+        V4(["Confirmer son e-mail"])
+        U1(["Se déconnecter"])
+        U2(["Voir les chasses"])
+        U3(["Rejoindre une chasse"])
+        U4(["Créer une chasse"])
+        U5(["Accéder à Mes chasses"])
+        U6(["Accéder à Mes participations"])
+        U7(["Signaler une chasse ou un organisateur"])
+        U8(["Supprimer son compte"])
     end
 
+    U --- V4
     U --- U1
     U --- U2
+    U --- U3
+    U --- U4
+    U --- U5
+    U --- U6
+    U --- U7
+    U --- U8
 
     classDef acteur fill:#2b3a55,stroke:#2b3a55,color:#ffffff
 ```
 
 | Cas d'usage | Description et règles | Référence |
 | --- | --- | --- |
-| Signaler une chasse ou un organisateur | Motif obligatoire. Aucune action automatique sur la chasse ou le compte signalé : le traitement est manuel, par un Admin. | US-7.1 |
-| Supprimer son compte | Confirmation explicite avec un avertissement sur ce qui sera perdu. Suppression définitive, en tout ou rien. Les conséquences sur les chasses et les participations suivent RM11. | US-1.4, RM11 |
+| Confirmer son e-mail | Même cas d'usage que pour le Visiteur (section 4.1). Depuis une session, l'utilisateur peut aussi redemander un lien si le précédent a expiré ou a déjà servi. | US-1.5, routes A2 et A3 |
+| Se déconnecter | La déconnexion invalide la session. | US-1.2, route A6 |
+| Voir les chasses | Liste paginée des chasses publiées (20 par page) et détail d'une chasse. Aucun brouillon, aucune chasse privée, en fermeture ou fermée dans la liste. Le détail n'affiche jamais le contenu des étapes ni les réponses. | US-2.1, US-2.2, routes C1 et C2 |
+| Rejoindre une chasse | L'utilisateur devient Joueur de cette chasse. Impossible sur sa propre chasse (403). Une seule participation par joueur et par chasse, une chasse terminée ne se rejoue pas (409). Une chasse privée se rejoint uniquement par son lien ou son code d'invitation. Une chasse en fermeture ne peut plus être rejointe. | US-4.1, RM2, RM14, RM15, route P1 |
+| Créer une chasse | Création en brouillon avec un titre (3 à 100 caractères) et une description (jusqu'à 1 000 caractères). L'utilisateur devient Organisateur de cette chasse. | US-3.1, RM1, route O1 |
+| Accéder à Mes chasses | Liste des chasses que l'utilisateur a créées, avec leur statut et leur nombre de participants. Seules les siennes. | US-1.3, US-3.4, route O12 |
+| Accéder à Mes participations | Liste des chasses que l'utilisateur a rejointes, avec l'accès à la reprise ou au résultat. | US-1.3, US-5.2, route P6 |
+| Signaler une chasse ou un organisateur | Motif obligatoire. Aucune action automatique sur la chasse ou le compte signalé : le traitement est manuel, par un Admin. | US-7.1, route S1 |
+| Supprimer son compte | Confirmation explicite avec un avertissement sur ce qui sera perdu. Suppression définitive, en tout ou rien. Les conséquences sur les chasses et les participations suivent RM11. | US-1.4, RM11, route A10 |
 
 ### 4.3 Joueur
+
+Ces cas d'usage portent sur une chasse que l'utilisateur a rejointe (section 4.2, « Rejoindre une chasse »).
 
 ```mermaid
 flowchart LR
@@ -184,31 +228,27 @@ flowchart LR
 
     subgraph S["Système Lootopia"]
         direction TB
-        J1(["Voir les chasses"])
-        J2(["Rejoindre une chasse"])
-        J3(["Valider les étapes"])
-        J4(["Voir son résultat"])
-        J5(["Reprendre une chasse"])
+        J1(["Valider les étapes"])
+        J2(["Voir son résultat"])
+        J3(["Reprendre une chasse"])
     end
 
     J --- J1
     J --- J2
     J --- J3
-    J --- J4
-    J --- J5
 
     classDef acteur fill:#2b3a55,stroke:#2b3a55,color:#ffffff
 ```
 
 | Cas d'usage | Description et règles | Référence |
 | --- | --- | --- |
-| Voir les chasses | Liste paginée des chasses publiées (20 par page) et détail d'une chasse. Aucun brouillon, aucune chasse privée, en fermeture ou fermée dans la liste. Le détail n'affiche jamais le contenu des étapes ni les réponses. | US-2.1, US-2.2 |
-| Rejoindre une chasse | Impossible sur sa propre chasse (403). Une seule participation par joueur et par chasse, une chasse terminée ne se rejoue pas (409). Une chasse privée se rejoint uniquement par son lien ou son code d'invitation. Une chasse en fermeture ne peut plus être rejointe. | US-4.1, RM2, RM14, RM15 |
-| Valider les étapes | Seule l'étape courante est visible. Les étapes se valident dans l'ordre. La comparaison se fait côté serveur, la réponse attendue n'est jamais envoyée au navigateur. Une mauvaise réponse ne change pas l'état et ne verrouille pas le joueur. | US-4.2, US-4.3, US-4.5, RM5, RM6, RM9 |
-| Voir son résultat | La validation de la dernière étape termine la participation. Le récapitulatif affiche le temps total, les étapes franchies, le nombre d'essais et le badge. Il reste consultable plus tard. | US-5.1, US-5.2, RM7 |
-| Reprendre une chasse | Après une déconnexion, le joueur retrouve l'étape courante exacte. L'état est conservé côté serveur. | US-4.4 |
+| Valider les étapes | Seule l'étape courante est visible. Les étapes se valident dans l'ordre. La comparaison se fait côté serveur, la réponse attendue n'est jamais envoyée au navigateur. Une mauvaise réponse ne change pas l'état et ne verrouille pas le joueur. | US-4.2, US-4.3, US-4.5, RM5, RM6, RM9, routes P2 et P3 |
+| Voir son résultat | La validation de la dernière étape termine la participation. Le récapitulatif affiche le temps total, les étapes franchies, le nombre d'essais et le badge. Il reste consultable plus tard. | US-5.1, US-5.2, RM7, route P5 |
+| Reprendre une chasse | Après une déconnexion, le joueur retrouve l'étape courante exacte. L'état est conservé côté serveur. | US-4.4, route P2 |
 
 ### 4.4 Organisateur
+
+Ces cas d'usage portent sur une chasse que l'utilisateur a créée (section 4.2, « Créer une chasse »).
 
 ```mermaid
 flowchart LR
@@ -216,29 +256,26 @@ flowchart LR
 
     subgraph S["Système Lootopia"]
         direction TB
-        O1(["Créer une chasse"])
-        O2(["Ajouter des étapes"])
-        O3(["Tester la chasse en mode essai"])
-        O4(["Publier la chasse"])
-        O5(["Suivre les participants"])
+        O1(["Ajouter des étapes"])
+        O2(["Tester la chasse en mode essai"])
+        O3(["Publier la chasse"])
+        O4(["Suivre les participants"])
     end
 
     O --- O1
     O --- O2
     O --- O3
     O --- O4
-    O --- O5
 
     classDef acteur fill:#2b3a55,stroke:#2b3a55,color:#ffffff
 ```
 
 | Cas d'usage | Description et règles | Référence |
 | --- | --- | --- |
-| Créer une chasse | Création en brouillon avec un titre (3 à 100 caractères) et une description (jusqu'à 1 000 caractères). Le créateur devient l'Organisateur de la chasse. | US-3.1, RM1 |
-| Ajouter des étapes | Chaque étape a un titre, une consigne, une réponse attendue et une position. Ordre modifiable et suppression possible tant que la chasse est en brouillon. Les étapes ne sont plus modifiables après la publication. | US-3.2, RM8 |
-| Tester la chasse en mode essai | Uniquement sur une chasse en brouillon dont il est l'Organisateur. Parcours identique à celui d'un Joueur, sans participation ni résultat enregistré. | US-3.5, RM13 |
-| Publier la chasse | Refusée sans titre ou sans étape. Publication possible en mode privé avec un code d'invitation de 6 caractères. Date de fermeture optionnelle, en heure de Paris. | US-3.3, US-3.6, US-3.7, RM4, RM14, RM15 |
-| Suivre les participants | Liste des participants de ses propres chasses : pseudo, étape atteinte, statut, date de début, temps total si terminé. Filtre par statut et compteurs. 403 sur la chasse d'un autre. | US-6.1, US-6.2 |
+| Ajouter des étapes | Chaque étape a un titre, une consigne, une réponse attendue et une position. Ordre modifiable et suppression possible tant que la chasse est en brouillon. Les étapes ne sont plus modifiables après la publication. | US-3.2, RM8, routes O3 à O7 |
+| Tester la chasse en mode essai | Uniquement sur une chasse en brouillon dont il est l'Organisateur. Parcours identique à celui d'un Joueur, sans participation ni résultat enregistré. | US-3.5, RM13, routes O8 et O9 |
+| Publier la chasse | Refusée sans titre ou sans étape. Publication possible en mode privé avec un code d'invitation de 6 caractères. Date de fermeture optionnelle, en heure de Paris. | US-3.3, US-3.6, US-3.7, RM4, RM14, RM15, route O10 |
+| Suivre les participants | Liste des participants de ses propres chasses : pseudo, étape atteinte, statut, date de début, temps total si terminé. Filtre par statut et compteurs. 403 sur la chasse d'un autre. | US-6.1, US-6.2, route O13 |
 
 ### 4.5 Admin
 
@@ -260,8 +297,8 @@ flowchart LR
 
 | Cas d'usage | Description et règles | Référence |
 | --- | --- | --- |
-| Voir les signalements | Liste des signalements : chasse ou compte signalé, motif, auteur, date. 403 pour un compte qui n'est pas de type Admin. | US-7.2 |
-| Bannir un compte | Confirmation explicite. Bannissement définitif, le compte ne peut plus se connecter. Un e-mail est envoyé à chaque joueur dont une participation en cours est supprimée. Les autres conséquences suivent RM12. | US-7.3, RM12 |
+| Voir les signalements | Liste des signalements : chasse ou compte signalé, motif, auteur, date. 403 pour un compte qui n'est pas de type Admin. | US-7.2, route S2 |
+| Bannir un compte | Confirmation explicite. Bannissement définitif, le compte ne peut plus se connecter. Un e-mail est envoyé à chaque joueur dont une participation en cours est supprimée. Les autres conséquences suivent RM12. | US-7.3, RM12, route S3 |
 
 ## 5. Double rôle Joueur et Organisateur
 
@@ -293,10 +330,8 @@ Règles associées :
 
 ## 6. Points à valider
 
-Ces points ne sont pas tranchés par le cahier des charges ou sortent de la liste des cas d'usage fournie. Ils sont à valider par l'équipe.
-
-| Réf. | Point | Question |
-| --- | --- | --- |
-| CU-1 | Suppression du compte par un Admin | La matrice 2.1 ne dit pas si un Admin peut supprimer son propre compte. Le diagramme le permet par généralisation. Faut-il l'interdire, par exemple s'il est le dernier Admin ? |
-| CU-2 | Cas d'usage du cahier absents de la liste | Le cahier décrit aussi : se déconnecter (US-1.2), confirmer son e-mail (US-1.5), accéder à « Mes chasses » et « Mes participations » (US-1.3), voir la liste de ses chasses (US-3.4). Faut-il les ajouter comme cas d'usage à part entière ? |
-| CU-3 | Acteur des cas « Rejoindre une chasse » et « Créer une chasse » | Au sens strict, c'est un Utilisateur connecté qui rejoint ou crée une chasse, et il en devient Joueur ou Organisateur à ce moment. Les diagrammes suivent la répartition fournie par l'équipe. Faut-il rattacher ces deux cas à l'Utilisateur connecté ? |
+| Réf. | Point | Statut | Décision ou question |
+| --- | --- | --- | --- |
+| CU-1 | Suppression du compte par un Admin | Ouvert | La matrice 2.1 ne dit pas si un Admin peut supprimer son propre compte. La route A10 (`DELETE /api/me`) est ouverte à tout Utilisateur connecté, quel que soit son type de compte : rien ne l'interdit donc aujourd'hui, et le cas du dernier Admin n'est pas traité. Faut-il l'interdire ? La question voisine « un Admin peut-il bannir un autre Admin, ou lui-même ? » est ouverte dans le document des routes de l'API (point P6). |
+| CU-2 | Cas d'usage du cahier absents de la liste initiale | Traité en v0.2 | Les routes de l'API les prévoient tous en priorité Must. Ajoutés : « Se déconnecter » (A6), « Confirmer son e-mail » (A2, A3), « Accéder à Mes chasses » (O12) et « Accéder à Mes participations » (P6). La connexion via Google reste décrite dans « S'inscrire » et « Se connecter » (A5). |
+| CU-3 | Acteur des cas « Rejoindre une chasse » et « Créer une chasse » | Traité en v0.2 | Les routes P1 et O1 sont ouvertes à l'Utilisateur connecté, et la matrice 2.1 du cahier des charges dit de même. Les deux cas sont rattachés à l'Utilisateur connecté, ainsi que « Voir les chasses » (route C1, même raisonnement). |

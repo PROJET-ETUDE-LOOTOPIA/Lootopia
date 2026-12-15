@@ -18,6 +18,8 @@
 
 Ce document explique comment Lootopia est protégée : ce qui est déjà décidé, où cette décision est écrite, et ce qui reste à fixer avant la construction (jalon 3). Il ne crée aucune nouvelle règle. Chaque valeur qui n'est pas encore décidée par l'équipe est signalée par la mention **À définir** et reprise dans la section [Points à définir](#11-points-à-définir).
 
+Déclaration d'usage de l'IA ([politique d'usage de l'IA](../cadrage/politique-IA.md), principe 5) : la version 0.2 a été préparée avec l'aide de Claude (Anthropic), qui a recherché dans les autres documents du projet les réponses aux points à définir et rédigé leur report. Le contenu est à relire et valider par l'équipe et par le référent Données et sécurité.
+
 **Table des matières**
 
 - [1. Principes généraux](#1-principes-généraux)

@@ -22,12 +22,20 @@ Seules les décisions de cadrage (périmètre, parcours, règles métier) y figu
   - [D-012 : Chasse par équipe confirmée hors périmètre](#d-012--chasse-par-équipe-confirmée-hors-périmètre)
 - [UX et Front](#ux-et-front)
 - [Back et API](#back-et-api)
+  - [D-019 : Durée maximale d'une chasse en fermeture](#d-019--durée-maximale-dune-chasse-en-fermeture)
+  - [D-020 : Fréquence de mise à jour du temps de jeu](#d-020--fréquence-de-mise-à-jour-du-temps-de-jeu)
+  - [D-021 : Brevo comme solution de remplacement de Mailjet](#d-021--brevo-comme-solution-de-remplacement-de-mailjet)
+  - [D-022 : Fréquence de la tâche de fermeture](#d-022--fréquence-de-la-tâche-de-fermeture)
 - [Données et sécurité](#données-et-sécurité)
   - [D-008 : Distinction suppression volontaire et bannissement](#d-008--distinction-suppression-volontaire-et-bannissement)
   - [D-013 : Retrait du journal des actions sensibles](#d-013--retrait-du-journal-des-actions-sensibles)
   - [D-014 : Fermeture d'une chasse par date, alignée sur RM11](#d-014--fermeture-dune-chasse-par-date-alignée-sur-rm11)
-  - [D-015 : Connexion bloquée tant que l'e-mail n'est pas confirmé](#d-015--connexion-bloquée-tant-que-le-mail-nest-pas-confirmé)
-  - [D-016 : Signalement d'un joueur et pages d'information et légales](#d-016--signalement-dun-joueur-et-pages-dinformation-et-légales)
+  - [D-015 : Connexion Google avec une adresse qui a déjà un compte](#d-015--connexion-google-avec-une-adresse-qui-a-déjà-un-compte)
+  - [D-016 : Pseudo non unique](#d-016--pseudo-non-unique)
+  - [D-017 : E-mail envoyé quand l'adresse d'inscription a déjà un compte](#d-017--e-mail-envoyé-quand-ladresse-dinscription-a-déjà-un-compte)
+  - [D-018 : Adresse e-mail non conservée au bannissement](#d-018--adresse-e-mail-non-conservée-au-bannissement)
+  - [D-023 : Connexion bloquée tant que l'e-mail n'est pas confirmé](#d-023--connexion-bloquée-tant-que-le-mail-nest-pas-confirmé)
+  - [D-024 : Signalement d'un joueur et pages d'information et légales](#d-024--signalement-dun-joueur-et-pages-dinformation-et-légales)
 - [Qualité, CI/CD et documentation](#qualité-cicd-et-documentation)
 
 ## Mode d'emploi
@@ -113,7 +121,7 @@ Chaque entrée suit le même plan : **Contexte** (le problème), **Options** con
 - **Raison** : fonctions de sécurité et de récupération de compte jugées nécessaires dès le MVP.
 - **Conséquences** : ajout des user stories US-1.5 et US-1.6, passage de ces fonctions en Must (M1).
 - **Revoir si** : la charge du jalon 3 devient trop importante (retour en Should, risque R1).
-- **Précisée par** : D-015, qui rend la confirmation obligatoire avant la première connexion.
+- **Précisée par** : D-023, qui rend la confirmation obligatoire avant la première connexion.
 
 ### D-007 · Modération, rôle Admin et bannissement
 
@@ -183,7 +191,54 @@ Aucune décision enregistrée pour l'instant.
 
 **Référent** : Alexis B. · **Suppléant** : Alexis C. Règles métier et API.
 
-Aucune décision enregistrée pour l'instant.
+### D-019 · Durée maximale d'une chasse en fermeture
+
+- **Contexte** : question 4 de l'issue #55. Une chasse passe en fermeture (`closing`) quand son organisateur supprime son compte (RM11) ou que sa date de fermeture est dépassée (RM15, D-014). Elle ne se ferme qu'à la fin de la dernière participation en cours. Si un joueur ne revient jamais, elle reste en fermeture pour toujours. Le modèle de données enregistre déjà la date d'entrée en fermeture (`closing_at`) et a un index pour retrouver ces chasses (`hunts_closing_idx`).
+- **Options** :
+  - 1 : Aucune limite (règle actuelle). Simple, mais des chasses restent ouvertes sans fin, avec des participations qui ne se terminent jamais.
+  - 2 : Fermeture forcée 7 jours après l'entrée en fermeture. Ferme vite, mais peut couper un joueur occasionnel.
+  - 3 : Fermeture forcée 30 jours après l'entrée en fermeture. Laisse largement le temps de finir une chasse, qui se joue en quelques étapes.
+- **Décision** : Option 3 : 30 jours après `closing_at`, la tâche planifiée passe la chasse à `closed`, quelle que soit la raison de sa fermeture. Les participations encore en cours restent enregistrées avec le statut « en cours » mais ne peuvent plus avancer. L'e-mail de prévenance (RM11) indique la date limite. Proposée le 14/12/2026 par le référent Back et API, à valider par l'équipe.
+- **Raison** : 30 jours laissent le temps de finir à un joueur qui ne joue pas tous les jours, tout en garantissant qu'aucune chasse ne reste en fermeture indéfiniment. La règle utilise des colonnes et un index qui existent déjà.
+- **Conséquences** : la tâche planifiée (D-022) traite aussi ces chasses. Le service de validation d'une étape refuse une réponse sur une chasse `closed`. RM11 et RM15 sont précisées dans le cahier des charges v1.5, la section 5 du modèle de données décrit la fermeture forcée.
+- **Revoir si** : des joueurs signalent avoir perdu une chasse en cours.
+
+### D-020 · Fréquence de mise à jour du temps de jeu
+
+- **Contexte** : question 6 de l'issue #55 (US-4.6, RM7). Le temps total est le temps passé à jouer. Le front envoie un signal régulier, et le serveur ajoute à `active_seconds` le temps écoulé depuis `last_activity_at`, sans dépasser un seuil d'inactivité. Il faut fixer l'intervalle entre deux signaux et ce seuil. Les navigateurs ralentissent les minuteurs des onglets cachés : Chrome ne les vérifie qu'une fois par seconde, puis une fois par minute après 5 minutes en arrière-plan.
+- **Options** :
+  - 1 : Un signal toutes les 15 s, seuil de 30 s. Précis, mais 4 requêtes par minute et par joueur.
+  - 2 : Un signal toutes les 30 s, seuil de 60 s. 2 requêtes par minute, un signal perdu ou en retard est toléré.
+  - 3 : Un signal toutes les 60 s, seuil de 120 s. Moins de requêtes, mais jusqu'à 2 minutes comptées en trop après un arrêt.
+- **Décision** : Option 2 : un signal toutes les 30 secondes pendant que l'écran de jeu est visible, et un seuil d'inactivité de 60 secondes. Le front n'envoie aucun signal quand la page est cachée et en envoie un dès qu'elle redevient visible. Proposée le 14/12/2026 par le référent Back et API, à valider par l'équipe.
+- **Raison** : l'erreur reste inférieure à une minute par interruption, la charge reste faible, et le seuil de deux intervalles absorbe un signal perdu sur un réseau mobile. Ne pas envoyer de signal quand la page est cachée évite de dépendre du ralentissement des minuteurs, et respecte US-4.6 (« le temps où je ne suis pas connecté à la chasse n'est pas compté »).
+- **Conséquences** : la route `POST /api/participations/{id}/heartbeat` applique ces valeurs. Le limiteur de débit refuse des signaux beaucoup plus fréquents. US-4.6 est précisée dans le cahier des charges v1.5.
+- **Revoir si** : le temps mesuré pendant les essais avec un tiers paraît faux.
+- **Source** : [Chrome, ralentissement des minuteurs dans Chrome 88](https://developer.chrome.com/blog/timer-throttling-in-chrome-88), consultée le 14/12/2026.
+
+### D-021 · Brevo comme solution de remplacement de Mailjet
+
+- **Contexte** : question 7 de l'issue #55. La section 5.3 du cahier demande de nommer une autre offre gratuite d'envoi d'e-mails avant la fin du jalon 2.
+- **Options** (offres vérifiées le 14/12/2026) :
+  - 1 : Brevo : 300 e-mails par jour sans limite de durée, données hébergées dans l'Union européenne, mention « Sent with Brevo » ajoutée aux e-mails.
+  - 2 : Resend : 3 000 e-mails par mois et 100 par jour, région d'envoi en Irlande disponible mais non confirmée pour l'offre gratuite.
+  - 3 : SendGrid : offre gratuite retirée en 2025.
+- **Décision** : Option 1. Proposée le 14/12/2026 par le référent Back et API, à valider par l'équipe.
+- **Raison** : quota quotidien supérieur à celui de Mailjet (200 par jour) et données dans l'UE, ce qui ne change rien à la section 5.4 du cahier.
+- **Conséquences** : comparaison détaillée et sources dans la section 7.1 d'`ARCHITECTURE.md`. Le service d'envoi lit le fournisseur et la clé dans les variables d'environnement pour qu'un changement reste une affaire de configuration. Section 5.3 du cahier mise à jour en v1.5.
+- **Revoir si** : l'offre gratuite de Brevo change (à revérifier avant la démonstration).
+
+### D-022 · Fréquence de la tâche de fermeture
+
+- **Contexte** : question 8 de l'issue #55. Une tâche planifiée ferme les chasses dont la date de fermeture est dépassée (RM15, D-014) et, depuis D-019, celles qui sont en fermeture depuis plus de 30 jours. La date de fermeture est saisie à la minute près, en heure de Paris (RM15). La recherche utilise des index partiels déjà prévus (`hunts_closes_at_idx`, `hunts_closing_idx`).
+- **Options** :
+  - 1 : Toutes les minutes. La chasse change de statut au plus une minute après sa date. Requêtes très légères grâce aux index partiels.
+  - 2 : Toutes les 5 minutes. Même logique, jusqu'à 5 minutes de retard.
+  - 3 : Une fois par heure ou par jour. Retard visible : la chasse resterait affichée comme ouverte après sa date.
+- **Décision** : Option 1 : toutes les minutes, avec `node-cron` (section 10.5 d'`ARCHITECTURE.md`). En complément, les services qui listent les chasses et qui créent une participation vérifient eux-mêmes `closes_at`, pour qu'aucun joueur ne puisse rejoindre une chasse après sa date pendant la minute qui précède le passage de la tâche (US-4.1). Proposée le 14/12/2026 par le référent Back et API, à valider par l'équipe.
+- **Raison** : la date est saisie à la minute près, une fréquence d'une minute suit donc cette précision. Le coût est négligeable grâce aux index partiels. La vérification directe dans les services rend la règle exacte sans dépendre de la tâche.
+- **Conséquences** : RM15 est précisée dans le cahier des charges v1.5, et la section 5 du modèle de données indique la fréquence.
+- **Revoir si** : le serveur passe à plusieurs instances (voir le « Revoir si » de la section 10.5 d'`ARCHITECTURE.md`).
 
 ## Données et sécurité
 
@@ -226,8 +281,62 @@ Aucune décision enregistrée pour l'instant.
 - **Raison** : la chasse doit sortir de la liste publique et refuser les nouveaux joueurs de façon cohérente avec le reste et distinguer explicitement, via `hunt_end_reason`, une fermeture par date (`closing_date_reached`) d'une fermeture par suppression de l'organisateur (`owner_deleted`) ou d'un bannissement (qui ne passe jamais par `closed`, la chasse étant supprimée).
 - **Conséquences** : ajout de la valeur `closing_date_reached` à l'énumération `hunt_end_reason` et d'un index `hunts_closes_at_idx` dans `schema.sql`. RM15 et US-3.7 précisent que la chasse entre en fermeture comme pour RM11. Contrairement à RM11, aucun e-mail n'est envoyé aux joueurs en cours, la date étant fixée par l'organisateur et connue à l'avance.
 - **Revoir si** : la fréquence de la tâche planifiée pose un problème.
+- **Précisée par** : D-019, qui limite la durée d'une fermeture à 30 jours, et D-022, qui fixe la fréquence de la tâche planifiée.
 
-### D-015 · Connexion bloquée tant que l'e-mail n'est pas confirmé
+### D-015 · Connexion Google avec une adresse qui a déjà un compte
+
+- **Contexte** : question 1 de l'issue #55. Une personne crée un compte avec son e-mail et un mot de passe, puis clique plus tard sur « Se connecter avec Google » avec la même adresse. Il faut aussi dire si un compte créé avec Google doit confirmer son e-mail (US-1.1, US-1.5). Le modèle de données permet déjà qu'un compte ait à la fois un mot de passe et un identifiant Google (`users_active_identity`).
+- **Options** :
+  - 1 : Refuser la connexion Google tant qu'un compte avec mot de passe existe. Simple, mais l'utilisateur reste bloqué sans comprendre et doit se souvenir de son mot de passe.
+  - 2 : Lier automatiquement le compte Google au compte existant dès que les adresses sont identiques. Le plus confortable, mais Google indique que `email_verified` peut être vrai alors que l'adresse a changé de propriétaire depuis : quelqu'un pourrait prendre le contrôle d'un compte existant.
+  - 3 : Lier automatiquement seulement quand Google fait autorité sur l'adresse, c'est-à-dire, selon la documentation de Google, une adresse `@gmail.com`, ou `email_verified` vrai avec un domaine Google Workspace (`hd`). Sinon, refuser avec un message qui invite à se connecter avec son mot de passe.
+  - 4 : Toujours demander le mot de passe du compte existant avant de lier. Le plus sûr, mais il faut un écran et une route de plus.
+- **Décision** : Option 3. Un compte créé avec Google est considéré comme confirmé (`email_verified_at` renseigné) quand Google indique `email_verified` vrai. Proposée le 14/12/2026 par le référent Back et API, à valider par l'équipe et le référent Données et sécurité.
+- **Raison** : c'est la recommandation de Google pour lier des comptes, elle évite la prise de contrôle de l'option 2 sans ajouter d'écran comme l'option 4. Confirmer un compte Google évite d'envoyer un e-mail de confirmation pour une adresse que Google a déjà vérifiée, ce qui économise aussi le quota Mailjet.
+- **Conséquences** : la route `POST /api/auth/google` vérifie le jeton avec la bibliothèque officielle de Google, identifie le compte par `sub` (jamais par l'adresse) et applique cette règle. Aucune colonne n'est ajoutée au modèle de données. US-1.1 est précisée dans le cahier des charges v1.5.
+- **Revoir si** : des utilisateurs avec une adresse non Gmail et hors Workspace sont trop souvent bloqués (passer à l'option 4).
+- **Source** : [Google, vérifier le jeton d'identité côté serveur](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token), consultée le 14/12/2026.
+
+### D-016 · Pseudo non unique
+
+- **Contexte** : question 2 de l'issue #55 (US-1.1). Le pseudo est obligatoire et affiché aux autres (liste des chasses, suivi des participants). Il ne sert pas à se connecter : la connexion se fait par e-mail ou par Google.
+- **Options** :
+  - 1 : Pseudo unique. Chacun est identifiable sans ambiguïté, mais l'inscription doit répondre « pseudo déjà pris », une erreur que la fiche OWASP sur l'authentification cite comme exemple de message qui révèle l'existence d'un compte. C'est contraire à l'esprit de US-1.1, qui renvoie le même message que l'adresse existe ou non.
+  - 2 : Pseudo non unique. Aucune erreur révélatrice, rien à vérifier, mais deux joueurs peuvent porter le même pseudo dans le suivi d'une chasse.
+  - 3 : Pseudo non unique, affiché avec un suffixe (par exemple « Capitaine#4821 »). Supprime l'ambiguïté, mais ajoute un champ et une règle d'affichage.
+- **Décision** : Option 2. Proposée le 14/12/2026 par le référent Back et API, à valider par l'équipe et le référent Données et sécurité.
+- **Raison** : le pseudo n'est qu'un nom d'affichage. L'option 2 garde l'inscription neutre (US-1.1) et ne demande aucun changement du modèle de données, qui ne prévoit pas d'index unique sur `pseudo`. Les rares doublons ne gênent pas le scénario de démonstration.
+- **Conséquences** : aucune contrainte d'unicité sur `users.pseudo`. L'Admin distingue les comptes par leur identifiant dans la liste des signalements.
+- **Revoir si** : les doublons gênent le suivi Organisateur (passer à l'option 3).
+- **Source** : [OWASP, Authentication Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html), consultée le 14/12/2026.
+
+### D-017 · E-mail envoyé quand l'adresse d'inscription a déjà un compte
+
+- **Contexte** : question 3 de l'issue #55. US-1.1 impose le même message à l'écran (« un e-mail est envoyé ») que l'adresse soit déjà utilisée ou non. Il faut décider ce que reçoit alors le vrai propriétaire de l'adresse.
+- **Options** :
+  - 1 : Ne rien envoyer. Mais le message affiché devient faux, et l'utilisateur qui a oublié qu'il avait un compte attend un e-mail qui n'arrive jamais.
+  - 2 : Envoyer un e-mail d'information sans lien sensible : « Quelqu'un a essayé de créer un compte Lootopia avec cette adresse. Si c'est vous, vous avez déjà un compte : connectez-vous, ou utilisez "Mot de passe oublié". Si ce n'est pas vous, vous pouvez ignorer ce message. » Avec un lien vers la page de connexion et un lien vers la page « Mot de passe oublié », sans jeton. Pour un compte créé avec Google, le texte invite à se connecter avec Google.
+  - 3 : Envoyer directement un lien de réinitialisation du mot de passe. Pratique, mais crée un jeton à chaque tentative d'inscription, déclenchable par n'importe qui.
+- **Décision** : Option 2. Proposée le 14/12/2026 par le référent Back et API, à valider par l'équipe et le référent Données et sécurité.
+- **Raison** : le message affiché reste vrai, le propriétaire est prévenu d'une tentative, et aucun jeton n'est créé à la demande d'un tiers. La fiche OWASP sur l'authentification rappelle aussi qu'une différence de temps de réponse peut révéler un compte : l'envoi de l'e-mail se fait donc après la réponse à l'utilisateur, dans les deux cas.
+- **Conséquences** : un modèle d'e-mail de plus dans le service d'envoi. Cet envoi compte dans le limiteur de débit des e-mails (section 5.1 du cahier) et dans le quota Mailjet.
+- **Revoir si** : ces e-mails sont utilisés pour harceler une adresse (renforcer la limite par adresse).
+- **Source** : [OWASP, Authentication Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html), consultée le 14/12/2026.
+
+### D-018 · Adresse e-mail non conservée au bannissement
+
+- **Contexte** : question 5 de l'issue #55. Au bannissement (RM12), l'adresse est effacée avec les autres données personnelles : la personne bannie peut se réinscrire avec la même adresse. La section 8.3 du cahier demandait aussi de confirmer l'e-mail envoyé aux joueurs dont la participation est supprimée.
+- **Options** :
+  - 1 : Ne rien conserver (règle actuelle). Respecte la minimisation des données (section 5.4 du cahier), mais permet la réinscription.
+  - 2 : Conserver une empreinte (hachage) de l'adresse dans une liste de blocage, pendant une durée fixée. Empêche la réinscription avec la même adresse, mais une empreinte d'adresse reste une donnée personnelle : il faut une nouvelle table, une durée de conservation justifiée (la CNIL demande une durée liée à la finalité) et une mention dans le registre des traitements. Une personne bannie peut de toute façon utiliser une autre adresse.
+  - 3 : Conserver l'adresse en clair. Même effet que l'option 2, avec plus de risque.
+- **Décision** : Option 1, et l'e-mail aux joueurs touchés par un bannissement est maintenu (RM12). Proposée le 14/12/2026 par le référent Back et API, à valider par l'équipe et le référent Données et sécurité.
+- **Raison** : le blocage d'une adresse se contourne avec une autre adresse, alors que sa conservation ajoute une donnée personnelle et une règle de durée à documenter. Pour un MVP de démonstration, le bénéfice ne justifie pas ce coût. L'e-mail aux joueurs est leur seule information sur la disparition de leur progression.
+- **Conséquences** : aucun changement du modèle de données ni de RM12. La réinscription reste une limite assumée.
+- **Revoir si** : des réinscriptions de comptes bannis sont constatées après une mise en service réelle (étudier l'option 2 avec le registre des traitements).
+- **Source** : [CNIL, les durées de conservation des données](https://cnil.fr/fr/les-durees-de-conservation-des-donnees), consultée le 14/12/2026.
+
+### D-023 · Connexion bloquée tant que l'e-mail n'est pas confirmé
 
 - **Contexte** : D-006 a intégré la confirmation d'e-mail au MVP, et US-1.5 (v1.4) prévoyait que le compte reste utilisable avant confirmation avec un simple rappel affiché. Ce mode oblige à gérer deux niveaux d'accès (compte confirmé ou non), à décider ce qu'un compte non confirmé peut faire, et ne garantit pas que l'adresse appartient bien à la personne inscrite avant qu'elle publie ou joue.
 - **Options** :
@@ -238,7 +347,7 @@ Aucune décision enregistrée pour l'instant.
 - **Conséquences** : ajout de RM16. US-1.1, US-1.2 et US-1.5 sont mises à jour : le compte est créé à l'inscription (ligne `users` avec `email_verified_at` nul) mais aucune session n'est ouverte avant la confirmation, et le lien peut être renvoyé. Le scénario de référence et la démonstration (étape 2) incluent la confirmation de l'adresse. Aucun changement de schéma : `users.email_verified_at` existe déjà, le contrôle est fait par le service de connexion. Un compte jamais confirmé conserve son e-mail et son pseudo en base, ce qui bloque la réinscription avec la même adresse tant que le compte n'est pas nettoyé ou la confirmation refaite.
 - **Revoir si** : la confirmation obligatoire dégrade trop l'inscription (abandon, e-mails non reçus, quota Mailjet de 200 e-mails par jour).
 
-### D-016 · Signalement d'un joueur et pages d'information et légales
+### D-024 · Signalement d'un joueur et pages d'information et légales
 
 - **Contexte** : D-007 limitait le signalement à une chasse ou à un organisateur. Un joueur peut aussi avoir un comportement à signaler (pseudo inapproprié, par exemple). Par ailleurs, le cahier ne prévoyait aucune page d'information ni page légale, alors qu'une application qui collecte des données personnelles doit informer ses utilisateurs (RGPD).
 - **Options** :

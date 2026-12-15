@@ -3,9 +3,9 @@
 | | |
 | --- | --- |
 | **Document** | Modèle de données, Lootopia (MVP) |
-| **Version** | 0.3 (brouillon) |
+| **Version** | 1.0 |
 | **Date** | 15/12/2026 |
-| **Statut** | Proposition à valider par l'équipe, référent Données et sécurité |
+| **Statut** | Validé |
 | **Documents liés** | [Cahier des charges](../cadrage/cahier-des-charges.md), [schema.sql](../../deploiement/sql/schema.sql) |
 
 Ce document décrit le modèle de données proposé pour répondre au cahier des charges v1.6 et aux décisions du 29/10/2026 au 15/12/2026.

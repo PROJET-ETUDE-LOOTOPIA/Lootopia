@@ -15,6 +15,7 @@ Sommaire de la documentation du projet.
 ## Conception
 
 - [Parcours utilisateurs](conception/parcours-utilisateurs.md)
+- [Chartre graphique](conception/chartre-graphique.pdf)
 
 ## CI
 

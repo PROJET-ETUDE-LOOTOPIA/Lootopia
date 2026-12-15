@@ -180,7 +180,7 @@ Le back répond `202 Accepted` :
 { "message": "Un e-mail vous a été envoyé." }
 ```
 
-- La réponse est **exactement la même** que l'adresse soit déjà utilisée ou non (US-1.1). Dans les deux cas un e-mail part : un lien de confirmation pour un nouveau compte (US-1.5), un e-mail dont le contenu est fixé dans l'issue [#55](https://github.com/PROJET-ETUDE-LOOTOPIA/Lootopia/issues/55) (question 3) pour une adresse déjà utilisée.
+- La réponse est exactement la même que l'adresse soit déjà utilisée ou non (US-1.1). Dans les deux cas un e-mail part : un lien de confirmation pour un nouveau compte (US-1.5), un e-mail dont le contenu est fixé dans l'issue [#55](https://github.com/PROJET-ETUDE-LOOTOPIA/Lootopia/issues/55) (question 3) pour une adresse déjà utilisée.
 - L'inscription n'ouvre pas de session. Si elle en ouvrait une pour un nouveau compte et pas pour une adresse déjà utilisée, la différence révélerait l'existence du compte. Le compte est créé dès l'inscription, mais il ne peut pas se connecter avant d'avoir confirmé son e-mail avec A2 (RM16). L'utilisateur se connecte ensuite avec A4.
 - Aucun champ ne permet de choisir le type de compte : un compte créé ici est toujours de type `user` (section 2 du cahier).
 
@@ -189,7 +189,7 @@ Le back répond `202 Accepted` :
 | 400 `VALIDATION_ERROR` | Pseudo vide, e-mail mal formé, mot de passe de moins de 8 caractères ou sans chiffre ou sans caractère spécial (US-1.1). Erreurs par champ dans `details`. |
 | 429 `TOO_MANY_REQUESTS` | Trop d'inscriptions depuis la même origine (limitation des envois d'e-mails, modèle de données section 6). |
 
-Une adresse déjà utilisée ne donne **jamais** d'erreur. Le pseudo n'a pas à être unique (proposition D-016 de l'issue #55) : un pseudo déjà porté ne donne pas d'erreur non plus.
+Une adresse déjà utilisée ne donne jamais d'erreur. Le pseudo n'a pas à être unique (proposition D-016 de l'issue #55) : un pseudo déjà porté ne donne pas d'erreur non plus.
 
 ### 5.2 A2 · Confirmer son e-mail avec le lien reçu
 
@@ -201,7 +201,7 @@ Le lien de l'e-mail ouvre une page du front, qui envoie le jeton contenu dans le
 { "token": "jeton-recu-dans-le-lien" }
 ```
 
-Le back répond `200 OK` :
+Réponse `200 OK` :
 
 ```json
 { "emailVerified": true }
@@ -225,7 +225,7 @@ Le compte n'ayant pas de session avant confirmation (RM16), le front envoie l'ad
 { "email": "capitaine@example.com" }
 ```
 
-Le back répond `202 Accepted`, **que le compte existe, qu'il soit déjà confirmé ou non** :
+Le back répond `202 Accepted`, que le compte existe, qu'il soit déjà confirmé ou non :
 
 ```json
 { "message": "Si un compte à confirmer correspond à cette adresse, un e-mail vous a été envoyé." }
@@ -281,7 +281,7 @@ Le front affiche le bouton Google. Une fois l'utilisateur connecté chez Google,
 { "credential": "jeton-d-identite-fourni-par-google" }
 ```
 
-Le back vérifie ce jeton **auprès de Google**, pas seulement dans le front (document d'architecture, section 2 : « API, vérification de l'identité, Google »). Il répond `200 OK`, ouvre la session et renvoie le compte, au même format que A4.
+Le back vérifie ce jeton auprès de Google, pas seulement dans le front (document d'architecture, section 2 : « API, vérification de l'identité, Google »). Il répond `200 OK`, ouvre la session et renvoie le compte, au même format que A4.
 
 - Premier passage : le compte est créé sans mot de passe, avec `google_subject` (US-1.1, colonne `users.google_subject`).
 - Passages suivants : le compte est retrouvé par `google_subject`.
@@ -322,7 +322,7 @@ Le front envoie :
 { "email": "capitaine@example.com" }
 ```
 
-Le back répond `202 Accepted`, **que le compte existe ou non** (US-1.6) :
+Réponse `202 Accepted`, que le compte existe ou non (US-1.6) :
 
 ```json
 { "message": "Si un compte correspond à cette adresse, un e-mail vous a été envoyé." }
@@ -345,7 +345,7 @@ Le front envoie le jeton du lien et le nouveau mot de passe :
 { "token": "jeton-recu-dans-le-lien", "newPassword": "Nouveau#2027" }
 ```
 
-Le back répond `204 No Content`. **Toutes les sessions actives du compte sont invalidées** (US-1.6). L'utilisateur se reconnecte avec A4.
+Le back répond `204 No Content`. Toutes les sessions actives du compte sont invalidées (US-1.6). L'utilisateur se reconnecte avec A4.
 
 | Erreur | Cas |
 | --- | --- |
@@ -365,7 +365,7 @@ Le front affiche d'abord la confirmation explicite et l'avertissement de US-1.4,
 
 Le back applique RM11 dans une seule transaction (modèle de données, section 5 « Suppression volontaire ») : données personnelles vidées, statut `deleted`, brouillons supprimés, chasses publiées passées en `closing` ou `closed`, participations du compte supprimées, jetons et sessions supprimés. Après validation de la transaction, l'e-mail de prévenance part aux joueurs en cours.
 
-Le back répond `204 No Content`. La session est fermée.
+Réponse `204 No Content`. La session est fermée.
 
 | Erreur | Cas |
 | --- | --- |
@@ -410,7 +410,7 @@ Le back répond `200 OK` :
 
 `GET /api/hunts/{huntId}` · **Utilisateur connecté** · Must · US-2.2, US-3.6
 
-Le back répond `200 OK` :
+Réponse `200 OK` :
 
 ```json
 {
@@ -438,7 +438,7 @@ Le back répond `200 OK` :
 
 Pour l'Organisateur de la chasse, la réponse ajoute `visibility`, `invitationCode`, `closesAt`, `publishedAt` et `createdAt`.
 
-- Le contenu des étapes et les réponses ne sont **jamais** renvoyés ici (US-2.2).
+- Le contenu des étapes et les réponses ne sont jamais renvoyés ici (US-2.2).
 - Une chasse privée est accessible par lien direct (RM14) : la route fonctionne avec son identifiant, qui figure dans le lien.
 
 | Erreur | Cas |
@@ -470,7 +470,7 @@ Le front envoie :
 { "title": "Le trésor du port", "description": "Une chasse de trois étapes autour du vieux port." }
 ```
 
-Le back répond `201 Created` avec la chasse (même contenu que C2 pour l'Organisateur), statut `draft`, visibilité `public` par défaut. L'utilisateur connecté en devient l'Organisateur (`owner_id`).
+Réponse `201 Created` avec la chasse (même contenu que C2 pour l'Organisateur), statut `draft`, visibilité `public` par défaut. L'utilisateur connecté en devient l'Organisateur (`owner_id`).
 
 | Erreur | Cas |
 | --- | --- |
@@ -499,7 +499,7 @@ Le back répond `200 OK` avec la chasse à jour.
 
 `GET /api/hunts/{huntId}/steps` · **Organisateur de la chasse** · Must · US-3.2
 
-Le back répond `200 OK` :
+Réponse `200 OK` :
 
 ```json
 {
@@ -527,7 +527,7 @@ Le front envoie :
 { "title": "Le phare", "instruction": "Combien de marches compte le phare ?", "expectedAnswer": "Cent douze" }
 ```
 
-Le back calcule la forme normalisée de la réponse (RM9), place l'étape après la dernière position existante et répond `201 Created` avec l'étape **sans la réponse attendue** :
+Le back calcule la forme normalisée de la réponse (RM9), place l'étape après la dernière position existante et répond `201 Created` avec l'étape sans la réponse attendue :
 
 ```json
 { "id": "5c7e...", "position": 4, "title": "Le phare", "instruction": "Combien de marches compte le phare ?" }
@@ -560,7 +560,7 @@ Erreurs : 403 (chasse d'un autre), 404 (chasse ou étape inexistante), 409 (chas
 
 `PUT /api/hunts/{huntId}/steps/order` · **Organisateur de la chasse** · Must · US-3.2, RM8
 
-Le front envoie **tous** les identifiants d'étapes, dans le nouvel ordre :
+Le front envoie tous les identifiants d'étapes, dans le nouvel ordre :
 
 ```json
 { "stepIds": ["8d2f...", "5c7e...", "1a9b..."] }
@@ -577,11 +577,11 @@ Le back réattribue les positions 1, 2, 3 dans une transaction (la contrainte `s
 
 ### 7.8 O8 et O9 · Tester sa chasse en mode essai
 
-Le mode essai suit le même parcours qu'un Joueur, mais **ne crée aucune participation et n'enregistre rien** (RM13, US-3.5). Comme rien n'est stocké, c'est le front qui retient l'étape en cours pendant l'essai.
+Le mode essai suit le même parcours qu'un Joueur, mais ne crée aucune participation et n'enregistre rien (RM13, US-3.5). Comme rien n'est stocké, c'est le front qui retient l'étape en cours pendant l'essai.
 
 `GET /api/hunts/{huntId}/trial` · **Organisateur de la chasse, chasse en brouillon** · Must
 
-Le back répond `200 OK` avec la première étape (même format qu'une étape de P2) et le nombre total d'étapes.
+Réponse `200 OK` avec la première étape (même format qu'une étape de P2) et le nombre total d'étapes.
 
 `POST /api/hunts/{huntId}/trial/answers` · **Organisateur de la chasse, chasse en brouillon** · Must
 
@@ -617,7 +617,7 @@ Le front envoie (les deux champs sont optionnels) :
 ```
 
 - `visibility` : `public` par défaut. Avec `private`, le serveur génère le code d'invitation de 6 caractères (RM14, contrainte `hunts_private_has_code`).
-- `closesAt` : date et heure **en heure de Paris, sans fuseau** (RM15). Le serveur la convertit en UTC pour `hunts.closes_at`.
+- `closesAt` : date et heure en heure de Paris, sans fuseau (RM15). Le serveur la convertit en UTC pour `hunts.closes_at`.
 
 Le back répond `200 OK` avec la chasse (statut `published`, `publishedAt`, `invitationCode` si privée).
 
@@ -645,7 +645,7 @@ Le front envoie `{ "closesAt": "2027-04-15T18:00" }` (heure de Paris), ou `{ "cl
 
 `GET /api/me/hunts?page=1` · **Utilisateur connecté** · Must · US-3.4
 
-Le back répond `200 OK`, au format paginé, avec seulement les chasses de l'utilisateur, quel que soit leur statut :
+Réponse `200 OK`, au format paginé, avec seulement les chasses de l'utilisateur, quel que soit leur statut :
 
 ```json
 {
@@ -750,7 +750,7 @@ Le front envoie l'étape à laquelle il répond et la saisie du joueur :
 { "stepId": "8d2f...", "answer": "  Un LION " }
 ```
 
-Le back vérifie que `stepId` est bien l'étape courante, normalise la saisie (RM9), la compare à `expected_answer_normalized`, enregistre une tentative dans `attempts` (étape, date, résultat, **sans la saisie**) et répond `200 OK`.
+Le back vérifie que `stepId` est bien l'étape courante, normalise la saisie (RM9), la compare à `expected_answer_normalized`, enregistre une tentative dans `attempts` (étape, date, résultat, sans la saisie) et répond `200 OK`.
 
 Mauvaise réponse, aucun changement d'état (US-4.3) :
 
@@ -783,7 +783,7 @@ Bonne réponse à la dernière étape (RM7, US-5.1) : la participation passe à 
 
 - `stepId` évite qu'une réponse envoyée deux fois (double clic, deux onglets) valide par erreur l'étape suivante.
 - Si la chasse était `closing` et que c'était la dernière participation en cours, le même service passe la chasse à `closed` (modèle de données, section 5).
-- La réponse ne contient **jamais** la réponse attendue, ni en cas d'erreur.
+- La réponse ne contient jamais la réponse attendue, ni en cas d'erreur.
 
 | Erreur | Cas |
 | --- | --- |
@@ -797,9 +797,9 @@ Bonne réponse à la dernière étape (RM7, US-5.1) : la participation passe à 
 
 `POST /api/participations/{participationId}/heartbeat` · **Joueur de la chasse** · Must · US-4.6, RM7
 
-Pendant que le joueur est sur l'écran de jeu, le front envoie régulièrement ce signal, sans corps. Le back ajoute à `active_seconds` le temps écoulé depuis `last_activity_at`, **plafonné** par le seuil d'inactivité, puis met à jour `last_activity_at`. Le temps où le joueur n'est pas sur la chasse n'est donc pas compté (US-4.6).
+Pendant que le joueur est sur l'écran de jeu, le front envoie régulièrement ce signal, sans corps. Le back ajoute à `active_seconds` le temps écoulé depuis `last_activity_at`, plafonné par le seuil d'inactivité, puis met à jour `last_activity_at`. Le temps où le joueur n'est pas sur la chasse n'est donc pas compté (US-4.6).
 
-Le back répond `204 No Content`.
+Réponse `204 No Content`.
 
 - L'intervalle d'envoi et le seuil d'inactivité sont fixés dans l'issue #55 (question 6). La proposition D-020 retient un signal toutes les 30 secondes tant que l'écran de jeu est visible, aucun signal quand la page est cachée, et un seuil de 60 secondes.
 - La validation d'une étape (P3) met aussi à jour le compteur, pour que la dernière portion de temps soit comptée avant de figer le total.
@@ -891,7 +891,7 @@ Aucune action automatique n'est faite sur la cible (US-7.1).
 
 `GET /api/admin/reports?page=1` · **Admin** · Must · US-7.2
 
-Le back répond `200 OK`, au format paginé, du plus récent au plus ancien (index `reports_created_idx`) :
+Réponse `200 OK`, au format paginé, du plus récent au plus ancien (index `reports_created_idx`) :
 
 ```json
 {
@@ -1009,11 +1009,11 @@ Les règles de l'étape QCM sont rédigées dans `docs/conception/regles-etapes/
 
 ### 11.3 Questions que le QCM pose au reste de la conception
 
-- **RM6 et révélation de la bonne réponse.** Le QCM révèle la bonne réponse au joueur après sa réponse ou à la fin du temps. Il faut préciser que RM6 autorise cette révélation dans la réponse à la saisie, jamais avant (point S15 du document de sécurité).
-- **RM5 et blocage.** RM5 et US-4.3 font avancer le joueur seulement sur une bonne réponse. Le QCM fait toujours avancer, même avec 0 point. Faut-il un score minimal pour valider l'étape ?
-- **Points.** Le récapitulatif de US-5.2 ne prévoit pas de points. Il faudrait l'ajouter au cahier des charges.
-- **Modèle de données.** Il faudrait un type d'étape dans `steps`, des tables pour les questions et leurs réponses, et un enregistrement par question répondue (heure d'affichage, résultat, points). Comme pour `attempts`, la réponse choisie par le joueur ne serait pas conservée, seulement son résultat.
-- **Temps de l'étape.** Le QCM mesure le temps entre la première question et la dernière réponse, alors que RM7 mesure le temps de jeu de toute la chasse par un compteur. Les deux mesures devront être distinguées dans le récapitulatif.
+- RM6 et révélation de la bonne réponse. Le QCM révèle la bonne réponse au joueur après sa réponse ou à la fin du temps. Il faut préciser que RM6 autorise cette révélation dans la réponse à la saisie, jamais avant (point S15 du document de sécurité).
+- RM5 et blocage. RM5 et US-4.3 font avancer le joueur seulement sur une bonne réponse. Le QCM fait toujours avancer, même avec 0 point. Faut-il un score minimal pour valider l'étape ?
+- Points. Le récapitulatif de US-5.2 ne prévoit pas de points. Il faudrait l'ajouter au cahier des charges.
+- Modèle de données. Il faudrait un type d'étape dans `steps`, des tables pour les questions et leurs réponses, et un enregistrement par question répondue (heure d'affichage, résultat, points). Comme pour `attempts`, la réponse choisie par le joueur ne serait pas conservée, seulement son résultat.
+- Temps de l'étape. Le QCM mesure le temps entre la première question et la dernière réponse, alors que RM7 mesure le temps de jeu de toute la chasse par un compteur. Les deux mesures devront être distinguées dans le récapitulatif.
 
 ## 12. Points à valider
 

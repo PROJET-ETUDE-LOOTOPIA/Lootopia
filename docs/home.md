@@ -17,7 +17,7 @@ Sommaire de la documentation du projet.
 - [Modèle de données](conception/modele-de-donnees.md)
 - [Routes de l'API](conception/api.md)
 - [Parcours utilisateurs](conception/parcours-utilisateurs.md)
-- [Chartre graphique](conception/chartre-graphique.pdf)
+- [Charte graphique](conception/charte-graphique.pdf)
 
 ## CI
 

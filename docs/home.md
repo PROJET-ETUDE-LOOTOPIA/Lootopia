@@ -19,6 +19,7 @@ Sommaire de la documentation du projet.
 - [Diagrammes de cas d'usage](conception/cas-d-usage.md)
 - [Sécurité de l'application](conception/securite.md)
 - [Modèle de données](conception/modele-de-donnees.md)
+- [Backlog du jalon 3](conception/backlog.md)
 - [Routes de l'API](conception/api.md)
 
 ## CI

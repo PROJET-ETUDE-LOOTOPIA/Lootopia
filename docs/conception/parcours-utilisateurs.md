@@ -411,10 +411,20 @@ flowchart TD
     PUB["Chasse publiée"]:::ko --> AC["Accueil"]:::ok
     AC -- "Mes chasses organisées" --> ORG["Liste de mes chasses organisées"]:::ok
     ORG -- "Aucune chasse" --> AV["Aucune chasse organisée"]:::ok
-    ORG -- "Toucher une chasse" --> SU["Suivi des participants"]:::ko
+    ORG -- "Toucher une chasse" --> SU["Suivi des participants"]:::ok
     DO["Détail de sa propre chasse"]:::ok -- "Voir le suivi" --> SU
-    SU -- "Modifier la date de fermeture" --> DF["Modification de la date de fermeture"]:::ko
-    DF -- "Enregistrer" --> SU
+    SU -- "Aucun participant" --> SV["Suivi sans participant"]:::ok
+    SU -- "Date de fermeture dépassée" --> SF["Bouton grisé : la date de fermeture est dépassée"]:::ok
+    SU -- "Modifier la date de fermeture" --> MD["Modifier la date de fermeture"]:::ok
+    MD -- "Date ou heure invalide, ou déjà passée" --> ER["Message sous le champ"]:::ok
+    ER --> MD
+    MD -- "Enregistrer" --> DM["Date de fermeture modifiée"]:::ok
+    MD -- "Retirer la date de fermeture" --> RC["Confirmation"]:::ok
+    RC -- "Retirer la date" --> DR["Date de fermeture retirée"]:::ok
+    RC -- "Annuler" --> MD
+    MD -- "Annuler" --> SU
+    DM -- "Fermer" --> SU
+    DR -- "Fermer" --> SU
     classDef default fill:#ffffff,stroke:#999999,color:#333333
     classDef ok fill:#ffffff,stroke:#1b7a3d,stroke-width:2px,color:#0b3d1f
     classDef ko fill:#ffffff,stroke:#c0392b,stroke-width:2px,color:#5c1a12
@@ -424,8 +434,23 @@ flowchart TD
 | --- | --- | --- | --- |
 | Liste de mes chasses organisées | [accueil-mobile-organisees](maquettes/accueil/mobile/accueil-mobile-organisees.webp), [accueil-pc-organisees](maquettes/accueil/pc/accueil-pc-organisees.webp) | Mobile, PC | $\color{green}{\textsf{Faite}}$ |
 | Aucune chasse organisée | [accueil-mobile-organisees-vide](maquettes/accueil/mobile/accueil-mobile-organisees-vide.webp), [accueil-pc-organisees-vide](maquettes/accueil/pc/accueil-pc-organisees-vide.webp) | Mobile, PC | $\color{green}{\textsf{Faite}}$ |
-| Suivi des participants (pseudo, étape atteinte, statut, date de début, temps total, filtre en cours ou terminé) | Aucune | | $\color{red}{\textsf{Manquante}}$ |
-| Modification de la date de fermeture | Aucune | | $\color{red}{\textsf{Manquante}}$ |
+| Suivi des participants (compteurs, filtre Tous, En cours, Terminé, pseudo, étape atteinte, statut, date de début, temps total si terminé, pagination) | [mobile-suivi-participants](maquettes/suivi-participants/mobile/mobile-suivi-participants.webp), [pc-suivi-participants](maquettes/suivi-participants/pc/pc-suivi-participants.webp) | Mobile, PC | $\color{green}{\textsf{Faite}}$ |
+| Suivi sans participant (« Aucun participant pour l'instant ») | [mobile-suivi-participants-vide](maquettes/suivi-participants/mobile/mobile-suivi-participants-vide.webp), [pc-suivi-participants-vide](maquettes/suivi-participants/pc/pc-suivi-participants-vide.webp) | Mobile, PC | $\color{green}{\textsf{Faite}}$ |
+| Suivi d'une chasse en fermeture ou fermée (bouton grisé « La date de fermeture est dépassée ») | [mobile-suivi-participants-chasse-fermee](maquettes/suivi-participants/mobile/mobile-suivi-participants-chasse-fermee.webp), [pc-suivi-participants-chasse-fermee](maquettes/suivi-participants/pc/pc-suivi-participants-chasse-fermee.webp) | Mobile, PC | $\color{green}{\textsf{Faite}}$ |
+| Modifier la date de fermeture, champs vides | [mobile-modifier-fermeture-date-vide](maquettes/suivi-participants/mobile/mobile-modifier-fermeture-date-vide.webp), [pc-modifier-fermeture-date-vide](maquettes/suivi-participants/pc/pc-modifier-fermeture-date-vide.webp) | Mobile, PC | $\color{green}{\textsf{Faite}}$ |
+| Modifier la date de fermeture, date et heure saisies | [mobile-modifier-fermeture-date-valide](maquettes/suivi-participants/mobile/mobile-modifier-fermeture-date-valide.webp), [pc-modifier-fermeture-date-valide](maquettes/suivi-participants/pc/pc-modifier-fermeture-date-valide.webp) | Mobile, PC | $\color{green}{\textsf{Faite}}$ |
+| Modifier la date de fermeture, chasse sans date (« Date actuelle : Aucune ») | [mobile-modifier-fermeture-date-vide-sans-date-actuelle](maquettes/suivi-participants/mobile/mobile-modifier-fermeture-date-vide-sans-date-actuelle.webp), [pc-modifier-fermeture-date-vide-sans-date-actuelle](maquettes/suivi-participants/pc/pc-modifier-fermeture-date-vide-sans-date-actuelle.webp), [mobile-modifier-fermeture-date-valide-sans-date-actuelle](maquettes/suivi-participants/mobile/mobile-modifier-fermeture-date-valide-sans-date-actuelle.webp), [pc-modifier-fermeture-date-valide-sans-date-actuelle](maquettes/suivi-participants/pc/pc-modifier-fermeture-date-valide-sans-date-actuelle.webp) | Mobile, PC | $\color{green}{\textsf{Faite}}$ |
+| Date mal formée | [mobile-modifier-fermeture-date-format-invalide](maquettes/suivi-participants/mobile/mobile-modifier-fermeture-date-format-invalide.webp), [pc-modifier-fermeture-date-format-invalide](maquettes/suivi-participants/pc/pc-modifier-fermeture-date-format-invalide.webp) | Mobile, PC | $\color{green}{\textsf{Faite}}$ |
+| Heure mal formée | [mobile-modifier-fermeture-heure-invalide](maquettes/suivi-participants/mobile/mobile-modifier-fermeture-heure-invalide.webp), [pc-modifier-fermeture-heure-invalide](maquettes/suivi-participants/pc/pc-modifier-fermeture-heure-invalide.webp) | Mobile, PC | $\color{green}{\textsf{Faite}}$ |
+| Date ou heure déjà passée | [mobile-modifier-fermeture-date-passee](maquettes/suivi-participants/mobile/mobile-modifier-fermeture-date-passee.webp), [pc-modifier-fermeture-date-passee](maquettes/suivi-participants/pc/pc-modifier-fermeture-date-passee.webp) | Mobile, PC | $\color{green}{\textsf{Faite}}$ |
+| Date de fermeture modifiée | [mobile-modifier-fermeture-date-modifiee](maquettes/suivi-participants/mobile/mobile-modifier-fermeture-date-modifiee.webp), [pc-modifier-fermeture-date-modifiee](maquettes/suivi-participants/pc/pc-modifier-fermeture-date-modifiee.webp), [mobile-modifier-fermeture-date-modifiee-sans-date-actuelle](maquettes/suivi-participants/mobile/mobile-modifier-fermeture-date-modifiee-sans-date-actuelle.webp), [pc-modifier-fermeture-date-modifiee-sans-date-actuelle](maquettes/suivi-participants/pc/pc-modifier-fermeture-date-modifiee-sans-date-actuelle.webp) | Mobile, PC | $\color{green}{\textsf{Faite}}$ |
+| Confirmation avant de retirer la date | [mobile-modifier-fermeture-retirer-confirmation](maquettes/suivi-participants/mobile/mobile-modifier-fermeture-retirer-confirmation.webp), [pc-modifier-fermeture-retirer-confirmation](maquettes/suivi-participants/pc/pc-modifier-fermeture-retirer-confirmation.webp) | Mobile, PC | $\color{green}{\textsf{Faite}}$ |
+| Date de fermeture retirée | [mobile-modifier-fermeture-date-retiree](maquettes/suivi-participants/mobile/mobile-modifier-fermeture-date-retiree.webp), [pc-modifier-fermeture-date-retiree](maquettes/suivi-participants/pc/pc-modifier-fermeture-date-retiree.webp) | Mobile, PC | $\color{green}{\textsf{Faite}}$ |
+
+- Le suivi des participants n'a aucun bouton pour rejoindre la chasse.
+- La date de fermeture se saisit avec une date et une heure, en heure de Paris (RM15). Le lien « Retirer la date de fermeture » n'apparaît que si la chasse a déjà une date.
+- Quand la chasse est en fermeture ou fermée, le bouton de modification est grisé. Ce cas ne se produit que si la date de fermeture est dépassée : un Organisateur qui a supprimé son compte ne voit plus le suivi (RM11).
+- La date de fermeture est une fonction Should, après le MVP (section 1.2 du cahier des charges).
 
 ## 7. Tous les utilisateurs : signaler, profil, déconnexion
 

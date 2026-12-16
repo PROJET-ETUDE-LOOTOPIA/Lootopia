@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | **Document** | Parcours utilisateurs, Lootopia (MVP) |
-| **Version** | 1.0 |
+| **Version** | 1.1 |
 | **Date** | 15/12/2026 |
 | **Statut** | Validé par l'équipe|
 | **Documents liés** | [Cahier des charges](../cadrage/cahier-des-charges.md) (v1.4), [Règle de l'étape QCM](regles-etapes/qcm.md), [Maquettes](maquettes/) |
@@ -20,12 +20,13 @@ Dans les schémas :
 flowchart LR
     A["Écran qui a une maquette"]:::ok
     B["Écran sans maquette"]:::ko
+    C["Écran fourni par un service externe"]
     classDef default fill:#ffffff,stroke:#999999,color:#333333
     classDef ok fill:#ffffff,stroke:#1b7a3d,stroke-width:2px,color:#0b3d1f
     classDef ko fill:#ffffff,stroke:#c0392b,stroke-width:2px,color:#5c1a12
 ```
 
-Dans les tableaux : $\color{green}{\textsf{Faite}}$ quand la maquette existe, $\color{red}{\textsf{Manquante}}$ quand elle n'existe pas encore. La colonne « Versions » indique si la maquette existe sur mobile, sur ordinateur (PC) ou les deux.
+Dans les tableaux : $\color{green}{\textsf{Faite}}$ quand la maquette existe, $\color{red}{\textsf{Manquante}}$ quand elle n'existe pas encore, $\color{gray}{\textsf{Fournie par Google}}$ quand l'écran appartient à Google et n'est pas à faire. La colonne « Versions » indique si la maquette existe sur mobile, sur ordinateur (PC) ou les deux.
 
 Un écran est compté comme fait dès qu'il existe sur au moins un format. Un état d'erreur est aussi compté comme fait quand une autre maquette montre déjà le même principe (par exemple un champ invalide).
 
@@ -39,9 +40,6 @@ Un écran est compté comme fait dès qu'il existe sur au moins un format. Un é
 6. [Organisateur : suivre sa chasse](#6-organisateur--suivre-sa-chasse)
 7. [Tous les utilisateurs : signaler, profil, déconnexion](#7-tous-les-utilisateurs--signaler-profil-déconnexion)
 8. [Admin : traiter les signalements](#8-admin--traiter-les-signalements)
-9. [Récapitulatif des maquettes manquantes](#9-récapitulatif-des-maquettes-manquantes)
-10. [Écarts entre les maquettes et le cahier des charges](#10-écarts-entre-les-maquettes-et-le-cahier-des-charges)
-11. [Points à confirmer](#11-points-à-confirmer)
 
 ## 1. Vue d'ensemble
 
@@ -92,14 +90,14 @@ flowchart TD
     IN["Inscription"]:::ok -- "Champ invalide" --> INE["Inscription avec erreurs"]:::ok
     INE --> IN
     IN -- "Formulaire valide" --> ME["Vérifiez votre boîte mail"]:::ok
-    IN -- "Continuer avec Google" --> GO["Écran Google"]:::ko
+    IN -- "Continuer avec Google" --> GO["Écran Google"]
     GO --> AC["Accueil"]:::ok
     ME -- "Renvoyer l'e-mail" --> ME
-    ME --> MAIL["E-mail de confirmation"]:::ko
-    MAIL -- "Lien valide" --> OK["Adresse confirmée"]:::ko
+    ME --> MAIL["Texte de l'e-mail de confirmation"]:::ko
+    MAIL -- "Lien valide" --> OK["Adresse confirmée"]:::ok
     MAIL -- "Lien expiré ou déjà utilisé" --> LE["Lien expiré"]:::ok
     LE -- "Demander un nouveau lien" --> ME
-    OK --> AC
+    OK -- "Se connecter" --> CO["Connexion"]:::ok
     classDef default fill:#ffffff,stroke:#999999,color:#333333
     classDef ok fill:#ffffff,stroke:#1b7a3d,stroke-width:2px,color:#0b3d1f
     classDef ko fill:#ffffff,stroke:#c0392b,stroke-width:2px,color:#5c1a12
@@ -107,13 +105,13 @@ flowchart TD
 
 | Écran | Maquette | Versions | État |
 | --- | --- | --- | --- |
-| Inscription | [InscriptionMobile](maquettes/inscription/InscriptionMobile.webp), [InscriptionPc](maquettes/inscription/InscriptionPc.webp) | Mobile, PC | $\color{green}{\textsf{Faite}}$ |
+| Inscription | [mobile-inscription](maquettes/inscription/mobile/mobile-inscription.webp), [pc-inscription](maquettes/inscription/pc/pc-inscription.webp) | Mobile, PC | $\color{green}{\textsf{Faite}}$ |
 | Inscription avec erreurs (pseudo, mot de passe trop faible) | Pas de maquette dédiée : on reprend le principe de [mobile-nouveau-mot-de-passe-non-conforme](maquettes/connexion/mobile/mobile-nouveau-mot-de-passe-non-conforme.webp) et [pc-nouveau-mot-de-passe-non-conforme](maquettes/connexion/pc/pc-nouveau-mot-de-passe-non-conforme.webp) (bordure rouge et message sous le champ concerné) | Mobile, PC | $\color{green}{\textsf{Faite}}$ |
-| Vérifiez votre boîte mail | [InscriptionMailEnvoyeMobile](maquettes/inscription/InscriptionMailEnvoyeMobile.webp), [InscriptionMailEnvoyePc](maquettes/inscription/InscriptionMailEnvoyePc.webp) | Mobile, PC | $\color{green}{\textsf{Faite}}$ |
-| E-mail de confirmation (contenu du mail) | Aucune | | $\color{red}{\textsf{Manquante}}$ |
-| Adresse confirmée | Aucune | | $\color{red}{\textsf{Manquante}}$ |
+| Vérifiez votre boîte mail | [mobile-inscription-mail-envoye](maquettes/inscription/mobile/mobile-inscription-mail-envoye.webp), [pc-inscription-mail-envoye](maquettes/inscription/pc/pc-inscription-mail-envoye.webp) | Mobile, PC | $\color{green}{\textsf{Faite}}$ |
+| Texte de l'e-mail de confirmation (modèle à rédiger) | Aucune | | $\color{red}{\textsf{Manquante}}$ |
+| Adresse confirmée (bouton « Se connecter ») | [mobile-compte-confirme](maquettes/inscription/mobile/mobile-compte-confirme.webp), [pc-compte-confirme](maquettes/inscription/pc/pc-compte-confirme.webp) | Mobile, PC | $\color{green}{\textsf{Faite}}$ |
 | Lien expiré | [lien-expire](maquettes/connexion/mobile/lien-expire.webp) | Mobile | $\color{green}{\textsf{Faite}}$ |
-| Connexion avec Google | Écran fourni par Google, à vérifier : choix du compte Google puis retour sur l'accueil | | $\color{red}{\textsf{Manquante}}$ |
+| Connexion avec Google | Pas de maquette à faire : écran fourni par Google (choix du compte Google, puis retour sur l'accueil) | | $\color{gray}{\textsf{Fournie par Google}}$ |
 
 ### 2.2 Se connecter
 
@@ -122,8 +120,8 @@ flowchart TD
     CO["Connexion"]:::ok -- "Identifiants faux" --> CI["Identifiants incorrects"]:::ok
     CI --> CO
     CO -- "Compte banni" --> CB["Compte banni"]:::ok
-    CO -- "Trop de tentatives" --> TT["Trop de tentatives"]:::ko
-    CO -- "Adresse non confirmée" --> NCF["Adresse e-mail non confirmée"]:::ko
+    CO -- "Trop de tentatives" --> TT["Trop de tentatives"]:::ok
+    CO -- "Adresse non confirmée" --> NCF["Adresse e-mail non confirmée"]:::ok
     NCF -- "Renvoyer le lien" --> ME["Vérifiez votre boîte mail"]:::ok
     CO -- "Identifiants bons" --> AC["Accueil"]:::ok
     CO -- "Mot de passe oublié ?" --> MO["Mot de passe oublié"]:::ok
@@ -138,8 +136,8 @@ flowchart TD
 | Connexion | [ConnexionMobile](maquettes/connexion/mobile/ConnexionMobile.webp), [ConnexionPc](maquettes/connexion/pc/ConnexionPc.webp) | Mobile, PC | $\color{green}{\textsf{Faite}}$ |
 | Identifiants incorrects | [mobile-connexion-identifiants-incorrects](maquettes/connexion/mobile/mobile-connexion-identifiants-incorrects.webp), [pc-connexion-identifiants-incorrects](maquettes/connexion/pc/pc-connexion-identifiants-incorrects.webp) | Mobile, PC | $\color{green}{\textsf{Faite}}$ |
 | Compte banni | [mobile-connexion-compte-banni](maquettes/connexion/mobile/mobile-connexion-compte-banni.webp), [pc-connexion-compte-banni](maquettes/connexion/pc/pc-connexion-compte-banni.webp) | Mobile, PC | $\color{green}{\textsf{Faite}}$ |
-| Trop de tentatives de connexion | Aucune | | $\color{red}{\textsf{Manquante}}$ |
-| Adresse e-mail non confirmée (connexion refusée, lien à renvoyer) | Aucune | | $\color{red}{\textsf{Manquante}}$ |
+| Trop de tentatives de connexion (bouton « Se connecter » désactivé pendant 5 minutes) | [mobile-connexion-trop-de-tentatives](maquettes/connexion/mobile/mobile-connexion-trop-de-tentatives.webp), [pc-connexion-trop-de-tentatives](maquettes/connexion/pc/pc-connexion-trop-de-tentatives.webp) | Mobile, PC | $\color{green}{\textsf{Faite}}$ |
+| Adresse e-mail non confirmée (connexion refusée, lien « Renvoyer l'e-mail de confirmation ») | [mobile-connexion-email-non-confirme](maquettes/connexion/mobile/mobile-connexion-email-non-confirme.webp), [pc-connexion-email-non-confirme](maquettes/connexion/pc/pc-connexion-email-non-confirme.webp) | Mobile, PC | $\color{green}{\textsf{Faite}}$ |
 
 ### 2.3 Mot de passe oublié
 
@@ -147,7 +145,7 @@ flowchart TD
 flowchart TD
     CO["Connexion"]:::ok --> MO["Mot de passe oublié"]:::ok
     MO --> EE["E-mail envoyé"]:::ok
-    EE --> MAIL["E-mail de réinitialisation"]:::ko
+    EE --> MAIL["Texte de l'e-mail de réinitialisation"]:::ko
     MAIL -- "Lien valide" --> NM["Nouveau mot de passe"]:::ok
     MAIL -- "Lien expiré ou déjà utilisé" --> LE["Lien expiré"]:::ok
     LE -- "Demander un nouveau lien" --> MO
@@ -164,7 +162,7 @@ flowchart TD
 | --- | --- | --- | --- |
 | Mot de passe oublié | [mot-de-passe-oublie](maquettes/connexion/mobile/mot-de-passe-oublie.webp) | Mobile | $\color{green}{\textsf{Faite}}$ |
 | E-mail envoyé | [mot-de-passe-oublie-email-envoye](maquettes/connexion/mobile/mot-de-passe-oublie-email-envoye.webp) | Mobile | $\color{green}{\textsf{Faite}}$ |
-| E-mail de réinitialisation (contenu du mail) | Aucune | | $\color{red}{\textsf{Manquante}}$ |
+| Texte de l'e-mail de réinitialisation (modèle à rédiger) | Aucune | | $\color{red}{\textsf{Manquante}}$ |
 | Nouveau mot de passe | [nouveau-mot-de-passe](maquettes/connexion/mobile/nouveau-mot-de-passe.webp) | Mobile | $\color{green}{\textsf{Faite}}$ |
 | Nouveau mot de passe non conforme | [mobile-nouveau-mot-de-passe-non-conforme](maquettes/connexion/mobile/mobile-nouveau-mot-de-passe-non-conforme.webp), [pc-nouveau-mot-de-passe-non-conforme](maquettes/connexion/pc/pc-nouveau-mot-de-passe-non-conforme.webp) | Mobile, PC | $\color{green}{\textsf{Faite}}$ |
 | Mot de passe modifié | [mot-de-passe-modifie](maquettes/connexion/mobile/mot-de-passe-modifie.webp) | Mobile | $\color{green}{\textsf{Faite}}$ |
@@ -188,9 +186,7 @@ flowchart TD
     AC["Accueil"]:::ok -- "Rejoindre une chasse" --> RJ["Rejoindre une chasse"]:::ok
     RJ -- "Voir les chasses publiques" --> LP["Chasses publiques"]:::ok
     LP -- "Recherche sans résultat" --> LV["Aucun résultat"]:::ok
-    LP -- "Cliquer sur le titre d'une chasse" --> DA["Détail avant de rejoindre"]:::ko
-    LP -- "Rejoindre" --> DC["Détail : Commencer"]:::ok
-    DA -- "Rejoindre" --> DC
+    LP -- "Rejoindre" --> DC["Détail d'une chasse : Commencer"]:::ok
     DC -- "Commencer" --> JEU["Jouer la chasse"]:::ok
     classDef default fill:#ffffff,stroke:#999999,color:#333333
     classDef ok fill:#ffffff,stroke:#1b7a3d,stroke-width:2px,color:#0b3d1f
@@ -202,8 +198,9 @@ flowchart TD
 | Rejoindre une chasse | [mobile-rejoindre-vide](maquettes/rejoindre-chasse/mobile/mobile-rejoindre-vide.webp), [pc-rejoindre-vide](maquettes/rejoindre-chasse/pc/pc-rejoindre-vide.webp) | Mobile, PC | $\color{green}{\textsf{Faite}}$ |
 | Chasses publiques | [mobile-chasses-publiques](maquettes/chasses-publiques/mobile/mobile-chasses-publiques.webp), [pc-chasses-publiques](maquettes/chasses-publiques/pc/pc-chasses-publiques.webp) | Mobile, PC | $\color{green}{\textsf{Faite}}$ |
 | Chasses publiques, aucun résultat | [mobile-chasses-publiques-aucun-resultat](maquettes/chasses-publiques/mobile/mobile-chasses-publiques-aucun-resultat.webp), [pc-chasses-publiques-aucun-resultat](maquettes/chasses-publiques/pc/pc-chasses-publiques-aucun-resultat.webp) | Mobile, PC | $\color{green}{\textsf{Faite}}$ |
-| Détail d'une chasse avant de la rejoindre (description, nombre d'étapes, bouton Rejoindre) | Aucune | | $\color{red}{\textsf{Manquante}}$ |
-| Détail d'une chasse rejointe, bouton Commencer | [mobile-accueil-commencer](maquettes/accueil/mobile/mobile-accueil-commencer.webp), [pc-accueil-commencer](maquettes/accueil/pc/pc-accueil-commencer.webp) | Mobile, PC | $\color{green}{\textsf{Faite}}$ |
+| Détail d'une chasse, bouton Commencer (titre, date de fermeture, nombre d'étapes, organisateur, description) | [mobile-accueil-commencer](maquettes/accueil/mobile/mobile-accueil-commencer.webp), [pc-accueil-commencer](maquettes/accueil/pc/pc-accueil-commencer.webp) | Mobile, PC | $\color{green}{\textsf{Faite}}$ |
+
+Le détail d'une chasse sert aussi d'écran avant de rejoindre : il n'y a pas d'écran séparé. Le bouton « Rejoindre » de la liste ouvre ce détail. Le bouton « Commencer » crée la participation et lance la chasse (US-4.1).
 
 ### 3.3 Rejoindre une chasse privée
 
@@ -212,12 +209,11 @@ flowchart TD
     RJ["Rejoindre une chasse"]:::ok -- "Saisie du code" --> CS["Code saisi"]:::ok
     CS -- "Code faux" --> CF["Code invalide"]:::ok
     CF --> CS
-    CS -- "Code bon" --> DC["Détail : Commencer"]:::ok
+    CS -- "Code bon" --> DC["Détail d'une chasse : Commencer"]:::ok
     LI["Lien direct reçu"] --> CO{"Connecté ?"}
     CO -- "Non" --> CX["Connexion"]:::ok
-    CX --> DA["Détail avant de rejoindre"]:::ko
-    CO -- "Oui" --> DA
-    DA -- "Rejoindre" --> DC
+    CX --> DC
+    CO -- "Oui" --> DC
     classDef default fill:#ffffff,stroke:#999999,color:#333333
     classDef ok fill:#ffffff,stroke:#1b7a3d,stroke-width:2px,color:#0b3d1f
     classDef ko fill:#ffffff,stroke:#c0392b,stroke-width:2px,color:#5c1a12
@@ -227,7 +223,7 @@ flowchart TD
 | --- | --- | --- | --- |
 | Code saisi | [mobile-rejoindre-code-saisi](maquettes/rejoindre-chasse/mobile/mobile-rejoindre-code-saisi.webp), [pc-rejoindre-code-saisi](maquettes/rejoindre-chasse/pc/pc-rejoindre-code-saisi.webp) | Mobile, PC | $\color{green}{\textsf{Faite}}$ |
 | Code invalide | [mobile-rejoindre-code-invalide](maquettes/rejoindre-chasse/mobile/mobile-rejoindre-code-invalide.webp), [pc-rejoindre-code-invalide](maquettes/rejoindre-chasse/pc/pc-rejoindre-code-invalide.webp) | Mobile, PC | $\color{green}{\textsf{Faite}}$ |
-| Détail d'une chasse avant de la rejoindre (arrivée par lien) | Aucune | | $\color{red}{\textsf{Manquante}}$ |
+| Détail d'une chasse, bouton Commencer (arrivée par le code ou par un lien) | Même écran que dans la section 3.2 : [mobile-accueil-commencer](maquettes/accueil/mobile/mobile-accueil-commencer.webp), [pc-accueil-commencer](maquettes/accueil/pc/pc-accueil-commencer.webp) | Mobile, PC | $\color{green}{\textsf{Faite}}$ |
 
 ### 3.4 Cas où on ne peut pas rejoindre
 
@@ -300,8 +296,8 @@ flowchart TD
 
 | Cas | Ce qui se passe | Maquette | État |
 | --- | --- | --- | --- |
-| L'Organisateur supprime son compte | Le joueur reçoit un e-mail et peut finir sa chasse. Le détail affiche « compte supprimé » comme organisateur | Aucune (e-mail et détail) | $\color{red}{\textsf{Manquante}}$ |
-| L'Organisateur est banni | La participation est supprimée, le joueur reçoit un e-mail. La chasse disparaît de ses participations | Aucune (e-mail) | $\color{red}{\textsf{Manquante}}$ |
+| L'Organisateur supprime son compte | Le joueur reçoit un e-mail et peut finir sa chasse. Le détail affiche « compte supprimé » comme organisateur | Aucune : texte de l'e-mail de prévenance de fermeture (modèle à rédiger) et détail de la chasse | $\color{red}{\textsf{Manquante}}$ |
+| L'Organisateur est banni | La participation est supprimée, le joueur reçoit un e-mail. La chasse disparaît de ses participations | Aucune : texte de l'e-mail de suppression de participation (modèle à rédiger) | $\color{red}{\textsf{Manquante}}$ |
 | La date de fermeture est passée | Le joueur peut finir sa chasse, sans e-mail | Aucune (détail avec message) | $\color{red}{\textsf{Manquante}}$ |
 
 ## 5. Organisateur : créer, tester et publier une chasse
@@ -525,7 +521,7 @@ flowchart TD
     CB -- "Annuler" --> DS
     CB -- "Confirmer" --> BO["Compte banni avec succès"]:::ko
     BO --> LS
-    BO -. "E-mail aux joueurs en cours" .-> MAIL["E-mail de suppression de participation"]:::ko
+    BO -. "E-mail aux joueurs en cours" .-> MAIL["Texte de l'e-mail de suppression de participation"]:::ko
     classDef default fill:#ffffff,stroke:#999999,color:#333333
     classDef ok fill:#ffffff,stroke:#1b7a3d,stroke-width:2px,color:#0b3d1f
     classDef ko fill:#ffffff,stroke:#c0392b,stroke-width:2px,color:#5c1a12

@@ -231,7 +231,7 @@ flowchart TD
 
 | Cas | Ce qui s'affiche | Maquette | État |
 | --- | --- | --- | --- |
-| Chasse en fermeture (organisateur supprimé ou date dépassée) | Message « cette chasse n'accepte plus de nouveaux joueurs », organisateur affiché « compte supprimé » si c'est le cas | Aucune | $\color{red}{\textsf{Manquante}}$ |
+| Chasse en fermeture (organisateur supprimé ou date dépassée), utilisateur sans participation (arrivé par un lien ou un code) | Détail avec le message « Cette chasse n'accepte plus de nouveaux joueurs », sans bouton. L'organisateur est affiché « compte supprimé » s'il a supprimé son compte | [mobile-chasse-fermee-aux-nouveaux-joueurs](maquettes/rejoindre-chasse/mobile/mobile-chasse-fermee-aux-nouveaux-joueurs.webp), [pc-chasse-fermee-aux-nouveaux-joueurs](maquettes/rejoindre-chasse/pc/pc-chasse-fermee-aux-nouveaux-joueurs.webp) | $\color{green}{\textsf{Faite}}$ |
 | Le joueur a déjà terminé la chasse | Détail avec « Chasse terminée » | [mobile-accueil-terminee-infos](maquettes/accueil/mobile/mobile-accueil-terminee-infos.webp), [mobile-accueil-terminee-classement](maquettes/accueil/mobile/mobile-accueil-terminee-classement.webp), [pc-accueil-terminee](maquettes/accueil/pc/pc-accueil-terminee.webp) | $\color{green}{\textsf{Faite}}$ |
 | L'utilisateur est l'Organisateur de la chasse | Aucun bouton pour rejoindre | Aucune | $\color{red}{\textsf{Manquante}}$ |
 | Accès interdit par l'adresse de la page | Page d'erreur 403 | [mobile-erreur-403](maquettes/erreurs/mobile/mobile-erreur-403.webp), [pc-erreur-403](maquettes/erreurs/pc/pc-erreur-403.webp) | $\color{green}{\textsf{Faite}}$ |
@@ -298,9 +298,10 @@ flowchart TD
 
 | Cas | Ce qui se passe | Maquette | État |
 | --- | --- | --- | --- |
-| L'Organisateur supprime son compte | Le joueur reçoit un e-mail et peut finir sa chasse. Le détail affiche « compte supprimé » comme organisateur | Aucune : texte de l'e-mail de prévenance de fermeture (modèle à rédiger) et détail de la chasse | $\color{red}{\textsf{Manquante}}$ |
+| L'Organisateur supprime son compte | Le joueur peut finir sa chasse. Le détail garde « Reprendre » et affiche le rappel « Cette chasse se termine bientôt. Terminez-la avant le ... » (30 jours après l'entrée en fermeture, D-019). L'organisateur est affiché « compte supprimé » | [mobile-reprendre-chasse-bientot-terminee](maquettes/rejoindre-chasse/mobile/mobile-reprendre-chasse-bientot-terminee.webp), [pc-reprendre-chasse-bientot-terminee](maquettes/rejoindre-chasse/pc/pc-reprendre-chasse-bientot-terminee.webp) | $\color{green}{\textsf{Faite}}$ |
+| L'Organisateur supprime son compte : e-mail aux joueurs en cours | Le joueur reçoit un e-mail qui annonce la fermeture et la date limite (RM11) | Aucune : texte de l'e-mail de prévenance de fermeture (modèle à rédiger) | $\color{red}{\textsf{Manquante}}$ |
 | L'Organisateur est banni | La participation est supprimée, le joueur reçoit un e-mail. La chasse disparaît de ses participations | Aucune : texte de l'e-mail de suppression de participation (modèle à rédiger) | $\color{red}{\textsf{Manquante}}$ |
-| La date de fermeture est passée | Le joueur peut finir sa chasse, sans e-mail | Aucune (détail avec message) | $\color{red}{\textsf{Manquante}}$ |
+| La date de fermeture est passée | Le joueur peut finir sa chasse, sans e-mail. Même détail que ci-dessus, avec le rappel de la date limite | [mobile-reprendre-chasse-bientot-terminee](maquettes/rejoindre-chasse/mobile/mobile-reprendre-chasse-bientot-terminee.webp), [pc-reprendre-chasse-bientot-terminee](maquettes/rejoindre-chasse/pc/pc-reprendre-chasse-bientot-terminee.webp) | $\color{green}{\textsf{Faite}}$ |
 
 ## 5. Organisateur : créer, tester et publier une chasse
 

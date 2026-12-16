@@ -2,8 +2,6 @@
 
 Ce document liste les tickets du jalon 3 (construction, du 16/12/2026 au 31/03/2027). Les user stories (`US-x.y`) et leurs critères d'acceptation sont dans la section 4 du [cahier des charges](../cadrage/cahier-des-charges.md), les priorités dans sa section 1.2. Les tickets `T1` à `T14` sont des tickets techniques ou de documentation.
 
-**Usage de l'IA :** ce document a été préparé avec Claude (Anthropic), qui a proposé un premier découpage puis l'a fusionné avec la proposition d'un membre de l'équipe. Il reste à valider par l'équipe.
-
 ## Principes
 
 - Chaque ticket inclut ses tests. Il n'y a pas de lot « tests » à la fin.

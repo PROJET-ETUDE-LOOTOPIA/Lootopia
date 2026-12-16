@@ -233,7 +233,7 @@ flowchart TD
 | --- | --- | --- | --- |
 | Chasse en fermeture (organisateur supprimé ou date dépassée), utilisateur sans participation (arrivé par un lien ou un code) | Détail avec le message « Cette chasse n'accepte plus de nouveaux joueurs », sans bouton. L'organisateur est affiché « compte supprimé » s'il a supprimé son compte | [mobile-chasse-fermee-aux-nouveaux-joueurs](maquettes/rejoindre-chasse/mobile/mobile-chasse-fermee-aux-nouveaux-joueurs.webp), [pc-chasse-fermee-aux-nouveaux-joueurs](maquettes/rejoindre-chasse/pc/pc-chasse-fermee-aux-nouveaux-joueurs.webp) | $\color{green}{\textsf{Faite}}$ |
 | Le joueur a déjà terminé la chasse | Détail avec « Chasse terminée » | [mobile-accueil-terminee-infos](maquettes/accueil/mobile/mobile-accueil-terminee-infos.webp), [mobile-accueil-terminee-classement](maquettes/accueil/mobile/mobile-accueil-terminee-classement.webp), [pc-accueil-terminee](maquettes/accueil/pc/pc-accueil-terminee.webp) | $\color{green}{\textsf{Faite}}$ |
-| L'utilisateur est l'Organisateur de la chasse | Aucun bouton pour rejoindre | Aucune | $\color{red}{\textsf{Manquante}}$ |
+| L'utilisateur est l'Organisateur de la chasse | Aucun bouton pour rejoindre. Un bouton « Voir le suivi » mènent au suivi des participants (section 6). | [mobile-chasse-organisateur](maquettes/rejoindre-chasse/mobile/mobile-chasse-organisateur.webp), [pc-chasse-organisateur](maquettes/rejoindre-chasse/pc/pc-chasse-organisateur.webp) | $\color{green}{\textsf{Faite}}$ |
 | Accès interdit par l'adresse de la page | Page d'erreur 403 | [mobile-erreur-403](maquettes/erreurs/mobile/mobile-erreur-403.webp), [pc-erreur-403](maquettes/erreurs/pc/pc-erreur-403.webp) | $\color{green}{\textsf{Faite}}$ |
 
 ## 4. Joueur : jouer une chasse
@@ -412,6 +412,7 @@ flowchart TD
     AC -- "Mes chasses organisées" --> ORG["Liste de mes chasses organisées"]:::ok
     ORG -- "Aucune chasse" --> AV["Aucune chasse organisée"]:::ok
     ORG -- "Toucher une chasse" --> SU["Suivi des participants"]:::ko
+    DO["Détail de sa propre chasse"]:::ok -- "Voir le suivi" --> SU
     SU -- "Modifier la date de fermeture" --> DF["Modification de la date de fermeture"]:::ko
     DF -- "Enregistrer" --> SU
     classDef default fill:#ffffff,stroke:#999999,color:#333333

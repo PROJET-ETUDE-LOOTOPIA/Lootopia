@@ -198,9 +198,11 @@ flowchart TD
 | Rejoindre une chasse | [mobile-rejoindre-vide](maquettes/rejoindre-chasse/mobile/mobile-rejoindre-vide.webp), [pc-rejoindre-vide](maquettes/rejoindre-chasse/pc/pc-rejoindre-vide.webp) | Mobile, PC | $\color{green}{\textsf{Faite}}$ |
 | Chasses publiques | [mobile-chasses-publiques](maquettes/chasses-publiques/mobile/mobile-chasses-publiques.webp), [pc-chasses-publiques](maquettes/chasses-publiques/pc/pc-chasses-publiques.webp) | Mobile, PC | $\color{green}{\textsf{Faite}}$ |
 | Chasses publiques, aucun résultat | [mobile-chasses-publiques-aucun-resultat](maquettes/chasses-publiques/mobile/mobile-chasses-publiques-aucun-resultat.webp), [pc-chasses-publiques-aucun-resultat](maquettes/chasses-publiques/pc/pc-chasses-publiques-aucun-resultat.webp) | Mobile, PC | $\color{green}{\textsf{Faite}}$ |
-| Détail d'une chasse, bouton Commencer (titre, date de fermeture, nombre d'étapes, organisateur, description) | [mobile-accueil-commencer](maquettes/accueil/mobile/mobile-accueil-commencer.webp), [pc-accueil-commencer](maquettes/accueil/pc/pc-accueil-commencer.webp) | Mobile, PC | $\color{green}{\textsf{Faite}}$ |
+| Détail d'une chasse, bouton Commencer (titre, date de fermeture, nombre d'étapes, organisateur, description) | [mobile-accueil-commencer-infos](maquettes/accueil/mobile/mobile-accueil-commencer-infos.webp), [mobile-accueil-commencer-classement](maquettes/accueil/mobile/mobile-accueil-commencer-classement.webp), [pc-accueil-commencer](maquettes/accueil/pc/pc-accueil-commencer.webp) | Mobile, PC | $\color{green}{\textsf{Faite}}$ |
 
 Le détail d'une chasse sert aussi d'écran avant de rejoindre : il n'y a pas d'écran séparé. Le bouton « Rejoindre » de la liste ouvre ce détail. Le bouton « Commencer » crée la participation et lance la chasse (US-4.1).
+
+Sur mobile, le détail a deux onglets : "Informations" (description, nombre de joueurs, nombre d'étapes, organisateur) et "Classement". Sur ordinateur, tout est sur une seule page. Il en va de même pour les détails « Reprendre » et « Chasse terminée » (section 4.3).
 
 ### 3.3 Rejoindre une chasse privée
 
@@ -223,14 +225,14 @@ flowchart TD
 | --- | --- | --- | --- |
 | Code saisi | [mobile-rejoindre-code-saisi](maquettes/rejoindre-chasse/mobile/mobile-rejoindre-code-saisi.webp), [pc-rejoindre-code-saisi](maquettes/rejoindre-chasse/pc/pc-rejoindre-code-saisi.webp) | Mobile, PC | $\color{green}{\textsf{Faite}}$ |
 | Code invalide | [mobile-rejoindre-code-invalide](maquettes/rejoindre-chasse/mobile/mobile-rejoindre-code-invalide.webp), [pc-rejoindre-code-invalide](maquettes/rejoindre-chasse/pc/pc-rejoindre-code-invalide.webp) | Mobile, PC | $\color{green}{\textsf{Faite}}$ |
-| Détail d'une chasse, bouton Commencer (arrivée par le code ou par un lien) | Même écran que dans la section 3.2 : [mobile-accueil-commencer](maquettes/accueil/mobile/mobile-accueil-commencer.webp), [pc-accueil-commencer](maquettes/accueil/pc/pc-accueil-commencer.webp) | Mobile, PC | $\color{green}{\textsf{Faite}}$ |
+| Détail d'une chasse, bouton Commencer (arrivée par le code ou par un lien) | Même écran que dans la section 3.2 : [mobile-accueil-commencer-infos](maquettes/accueil/mobile/mobile-accueil-commencer-infos.webp), [mobile-accueil-commencer-classement](maquettes/accueil/mobile/mobile-accueil-commencer-classement.webp), [pc-accueil-commencer](maquettes/accueil/pc/pc-accueil-commencer.webp) | Mobile, PC | $\color{green}{\textsf{Faite}}$ |
 
 ### 3.4 Cas où on ne peut pas rejoindre
 
 | Cas | Ce qui s'affiche | Maquette | État |
 | --- | --- | --- | --- |
 | Chasse en fermeture (organisateur supprimé ou date dépassée) | Message « cette chasse n'accepte plus de nouveaux joueurs », organisateur affiché « compte supprimé » si c'est le cas | Aucune | $\color{red}{\textsf{Manquante}}$ |
-| Le joueur a déjà terminé la chasse | Détail avec « Chasse terminée » | [mobile-accueil-terminee](maquettes/accueil/mobile/mobile-accueil-terminee.webp), [pc-accueil-terminee](maquettes/accueil/pc/pc-accueil-terminee.webp) | $\color{green}{\textsf{Faite}}$ |
+| Le joueur a déjà terminé la chasse | Détail avec « Chasse terminée » | [mobile-accueil-terminee-infos](maquettes/accueil/mobile/mobile-accueil-terminee-infos.webp), [mobile-accueil-terminee-classement](maquettes/accueil/mobile/mobile-accueil-terminee-classement.webp), [pc-accueil-terminee](maquettes/accueil/pc/pc-accueil-terminee.webp) | $\color{green}{\textsf{Faite}}$ |
 | L'utilisateur est l'Organisateur de la chasse | Aucun bouton pour rejoindre | Aucune | $\color{red}{\textsf{Manquante}}$ |
 | Accès interdit par l'adresse de la page | Page d'erreur 403 | [mobile-erreur-403](maquettes/erreurs/mobile/mobile-erreur-403.webp), [pc-erreur-403](maquettes/erreurs/pc/pc-erreur-403.webp) | $\color{green}{\textsf{Faite}}$ |
 
@@ -288,8 +290,8 @@ flowchart TD
 
 | Écran | Maquette | Versions | État |
 | --- | --- | --- | --- |
-| Détail, bouton Reprendre | [mobile-accueil-reprendre-menu-chasse](maquettes/accueil/mobile/mobile-accueil-reprendre-menu-chasse.webp), [pc-accueil-reprendre-menu-chasse](maquettes/accueil/pc/pc-accueil-reprendre-menu-chasse.webp) | Mobile, PC | $\color{green}{\textsf{Faite}}$ |
-| Détail, chasse terminée | [mobile-accueil-terminee](maquettes/accueil/mobile/mobile-accueil-terminee.webp), [pc-accueil-terminee](maquettes/accueil/pc/pc-accueil-terminee.webp) | Mobile, PC | $\color{green}{\textsf{Faite}}$ |
+| Détail, bouton Reprendre | [mobile-accueil-reprendre-menu-chasse-infos](maquettes/accueil/mobile/mobile-accueil-reprendre-menu-chasse-infos.webp), [mobile-accueil-reprendre-menu-chasse-classement](maquettes/accueil/mobile/mobile-accueil-reprendre-menu-chasse-classement.webp), [pc-accueil-reprendre-menu-chasse](maquettes/accueil/pc/pc-accueil-reprendre-menu-chasse.webp) | Mobile, PC | $\color{green}{\textsf{Faite}}$ |
+| Détail, chasse terminée | [mobile-accueil-terminee-infos](maquettes/accueil/mobile/mobile-accueil-terminee-infos.webp), [mobile-accueil-terminee-classement](maquettes/accueil/mobile/mobile-accueil-terminee-classement.webp), [pc-accueil-terminee](maquettes/accueil/pc/pc-accueil-terminee.webp) | Mobile, PC | $\color{green}{\textsf{Faite}}$ |
 | Récapitulatif revu plus tard | Aucune | | $\color{red}{\textsf{Manquante}}$ |
 
 ### 4.4 Chasse fermée ou supprimée pendant qu'on joue
@@ -447,7 +449,7 @@ flowchart TD
 
 | Écran | Maquette | Versions | État |
 | --- | --- | --- | --- |
-| Menu Signaler la chasse ou l'organisateur | [mobile-accueil-reprendre-menu-chasse](maquettes/accueil/mobile/mobile-accueil-reprendre-menu-chasse.webp), [pc-accueil-reprendre-menu-chasse](maquettes/accueil/pc/pc-accueil-reprendre-menu-chasse.webp) | Mobile, PC | $\color{green}{\textsf{Faite}}$ |
+| Menu Signaler la chasse ou l'organisateur | [mobile-accueil-reprendre-menu-chasse-infos](maquettes/accueil/mobile/mobile-accueil-reprendre-menu-chasse-infos.webp), [mobile-accueil-reprendre-menu-chasse-classement](maquettes/accueil/mobile/mobile-accueil-reprendre-menu-chasse-classement.webp), [pc-accueil-reprendre-menu-chasse](maquettes/accueil/pc/pc-accueil-reprendre-menu-chasse.webp) | Mobile, PC | $\color{green}{\textsf{Faite}}$ |
 | Menu Signaler ce joueur | [mobile-menu-joueur](maquettes/signalement/mobile/mobile-menu-joueur.webp), [pc-menu-joueur](maquettes/signalement/pc/pc-menu-joueur.webp) | Mobile, PC | $\color{green}{\textsf{Faite}}$ |
 | Signaler la chasse | [mobile-signaler-chasse](maquettes/signalement/mobile/mobile-signaler-chasse.webp), [pc-signaler-chasse](maquettes/signalement/pc/pc-signaler-chasse.webp) | Mobile, PC | $\color{green}{\textsf{Faite}}$ |
 | Signaler l'organisateur | [mobile-signaler-organisateur](maquettes/signalement/mobile/mobile-signaler-organisateur.webp), [pc-signaler-organisateur](maquettes/signalement/pc/pc-signaler-organisateur.webp) | Mobile, PC | $\color{green}{\textsf{Faite}}$ |

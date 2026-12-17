@@ -3,9 +3,9 @@
 | | |
 | --- | --- |
 | **Document** | Liste des routes de l'API REST, Lootopia (MVP) |
-| **Version** | 1.0 |
-| **Date** | 15/12/2026 |
-| **Statut** | Validé par l'équipe |
+| **Version** | 1.1 |
+| **Date** | 16/12/2026 |
+| **Statut** | À relire par l'équipe |
 | **Rédacteur** | Alexis Ballenghien |
 | **Documents liés** | [Cahier des charges](../cadrage/cahier-des-charges.md) (v1.7), [Modèle de données](modele-de-donnees.md) (v1.0), [schema.sql](../../deploiement/sql/schema.sql), [Journal des décisions](../cadrage/journal-des-decisions.md) |
 | **Issue** | [#49 Liste des routes de l'API](https://github.com/PROJET-ETUDE-LOOTOPIA/Lootopia/issues/49) |
@@ -17,6 +17,7 @@
 | 0.1 | 14/12/2026 | Alexis Ballenghien | Création du document : format commun des erreurs, règles transverses, routes par thème, correspondance avec le cahier des charges et le modèle de données |
 | 0.2 | 15/12/2026 | Équipe | Alignement sur le cahier des charges v1.7 : connexion impossible avant confirmation de l'e-mail (RM16, D-023), renvoi du lien de confirmation (A3) sans session, code `EMAIL_NOT_CONFIRMED`, signalement d'un joueur (US-7.1, D-024) |
 | 0.3 | 15/12/2026 | Équipe | Report du choix de la session gardée par le serveur ([ARCHITECTURE.md](../../ARCHITECTURE.md), section 10.1) : session transmise par cookie (A4, A5), table `sessions` ajoutée à la correspondance avec le modèle de données (section 10) |
+| 1.1 | 16/12/2026 | Équipe | Route C2 alignée sur les maquettes du détail d'une chasse : date de fermeture, nombre de joueurs et date limite pour terminer une chasse en fermeture envoyés à tous, nombre d'étapes validées dans la participation |
 
 Ce document liste toutes les routes dont le front a besoin pour communiquer avec le back. Il traduit en contrat d'API les user stories (`US-x.y`), les règles métier (`RMx`) et la matrice des permissions (section 2.1) du cahier des charges v1.7. Les noms de champs renvoient aux colonnes de `schema.sql`.
 
@@ -419,8 +420,11 @@ Réponse `200 OK` :
   "title": "Le trésor du port",
   "description": "Une chasse de trois étapes autour du vieux port.",
   "stepCount": 3,
+  "playerCount": 18,
+  "closesAt": "2026-12-20T23:00:00Z",
   "status": "published",
   "endReason": null,
+  "finishBefore": null,
   "organizer": { "pseudo": "Capitaine", "deleted": false },
   "myRole": null,
   "myParticipation": null,
@@ -430,14 +434,17 @@ Réponse `200 OK` :
 
 | Champ | Rôle |
 | --- | --- |
+| `playerCount` | Nombre de joueurs de la chasse : nombre de participations, en cours et terminées. |
+| `closesAt` | Date de fermeture choisie par l'Organisateur (RM15), ou `null` s'il n'en a pas fixé. Le front affiche « Fin le ... » seulement si elle existe. |
 | `status` | `published`, `closing` ou `closed` (`draft` pour l'Organisateur seulement). |
-| `endReason` | `owner_deleted` ou `closing_date_reached` quand la chasse est en fermeture. Le front affiche alors le message de US-2.2, avec ou sans mention « compte supprimé ». |
+| `endReason` | `owner_deleted` ou `closing_date_reached` quand la chasse est en fermeture. Un utilisateur sans participation voit alors « Cette chasse n'accepte plus de nouveaux joueurs » (US-2.2), sans bouton. |
+| `finishBefore` | Seulement pour une chasse en fermeture : date limite pour terminer une participation en cours, 30 jours après l'entrée en fermeture (`closing_at` + 30 jours, D-019). `null` sinon. Le front l'affiche au joueur en cours dans le rappel « Cette chasse se termine bientôt ». |
 | `organizer` | `pseudo` vaut `null` et `deleted` vaut `true` si l'organisateur a supprimé son compte : le front affiche « compte supprimé » (RM11). |
 | `myRole` | `organizer`, `player` ou `null`. Aucun bouton si `organizer` (US-2.2). |
-| `myParticipation` | `{ "id": "...", "status": "in_progress" }` ou `completed`, ou `null`. Le front choisit « Reprendre » ou « Voir mon résultat » (US-2.2). |
-| `canJoin` | `true` si le bouton « Rejoindre » doit s'afficher : chasse `published`, pas d'organisateur, pas de participation. |
+| `myParticipation` | `{ "id": "...", "status": "in_progress", "validatedStepCount": 2 }`, avec le statut `in_progress` ou `completed`, ou `null`. Le front choisit « Reprendre » ou « Chasse terminée » (US-2.2) et affiche la progression (« Étape 3 sur 6 ») à partir de `validatedStepCount` et `stepCount`. |
+| `canJoin` | `true` si le bouton « Commencer » doit s'afficher : chasse `published` (donc ni en fermeture ni fermée), l'utilisateur n'en est pas l'Organisateur et n'a pas de participation. |
 
-Pour l'Organisateur de la chasse, la réponse ajoute `visibility`, `invitationCode`, `closesAt`, `publishedAt` et `createdAt`.
+Pour l'Organisateur de la chasse, la réponse ajoute `visibility`, `invitationCode`, `publishedAt` et `createdAt`.
 
 - Le contenu des étapes et les réponses ne sont jamais renvoyés ici (US-2.2).
 - Une chasse privée est accessible par lien direct (RM14) : la route fonctionne avec son identifiant, qui figure dans le lien.
@@ -451,7 +458,7 @@ Pour l'Organisateur de la chasse, la réponse ajoute `visibility`, `invitationCo
 
 `GET /api/hunts/by-code/{invitationCode}` · **Utilisateur connecté** · **Should, après MVP** · US-3.6, RM14
 
-Le back répond `200 OK` avec le même contenu que C2. Le front peut ensuite proposer « Rejoindre » (P1).
+Le back répond `200 OK` avec le même contenu que C2. Le front affiche ensuite le détail, dont le bouton « Commencer » appelle P1.
 
 | Erreur | Cas |
 | --- | --- |

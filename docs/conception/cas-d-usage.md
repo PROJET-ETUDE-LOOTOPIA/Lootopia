@@ -32,7 +32,6 @@ Déclaration d'usage de l'IA : Le squelette de ce document a été rédigé avec
   - [4.4 Organisateur](#44-organisateur)
   - [4.5 Admin](#45-admin)
 - [5. Double rôle Joueur et Organisateur](#5-double-rôle-joueur-et-organisateur)
-- [6. Points à valider](#6-points-à-valider)
 
 ## 1. Acteurs
 

@@ -22,6 +22,10 @@ Sommaire de la documentation du projet.
 - [Backlog du jalon 3](conception/backlog.md)
 - [Routes de l'API](conception/api.md)
 
+#### Règles des étapes d'une chasse au trésor
+
+- [Règle de l'étape QCM](conception/regles-etapes/qcm.md)
+
 ## CI
 
 - [Git hooks](ci/hooks.md)

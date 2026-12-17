@@ -93,7 +93,7 @@ Sur les modules qui portent la sécurité du MVP, l'IA peut proposer du code, ma
 | Contrôle des droits | Matrice 2.1, RM1, RM2, RM3 | Chaque route générée a ses tests 401, 403 et 404 avant fusion. Un contrôle côté client seul est refusé. |
 | Validation des réponses | RM5, RM6, RM9 | La réponse attendue ne doit jamais apparaître dans une réponse API ni dans le code front. Vérifié en revue et par test. |
 | Suppression de compte en cascade | RM11, US-1.4 | Transaction tout ou rien testée. Aucune commande de suppression lancée par l'IA sur une base autre que locale. |
-| Journalisation | TR-1 | Revue ciblée : aucun mot de passe ni réponse attendue dans les journaux. |
+| Logging applicatif | Section 5.1 du cahier des charges | Revue ciblée : aucun mot de passe ni réponse attendue dans les logs. |
 | Migrations de base | Modèle de données | Écrites avec l'aide de l'IA si besoin, mais exécutées uniquement par un humain. |
 
 Une PR qui touche l'une de ces zones est marquée « sécurité » et ne peut pas être fusionnée sur la seule revue automatique.

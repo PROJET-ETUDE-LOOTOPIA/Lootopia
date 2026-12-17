@@ -12,6 +12,20 @@ Sommaire de la documentation du projet.
 - [Politique d'usage de l'IA](cadrage/politique-IA.md)
 - [Journal des décisions](cadrage/journal-des-decisions.md)
 
+## Conception
+
+- [Parcours utilisateurs](conception/parcours-utilisateurs.md)
+- [Charte graphique](conception/charte-graphique.pdf)
+- [Diagrammes de cas d'usage](conception/cas-d-usage.md)
+- [Sécurité de l'application](conception/securite.md)
+- [Modèle de données](conception/modele-de-donnees.md)
+- [Backlog du jalon 3](conception/backlog.md)
+- [Routes de l'API](conception/api.md)
+
+#### Règles des étapes d'une chasse au trésor
+
+- [Règle de l'étape QCM](conception/regles-etapes/qcm.md)
+
 ## CI
 
 - [Git hooks](ci/hooks.md)

@@ -1,3 +1,24 @@
+# [0.2.0 - 2026-12-17]
+
+### Added
+- feat: enhance project tooling and scripts (#28)
+
+### Fixed
+- fix: disable Quality Gate temporarily in SonarQube scan due to lack of tests (#47)
+
+### Documentation
+- docs: ajout des maquettes (#124)
+- docs: correction erreurs liens + validation décisions dans journal (#123)
+- docs(conception): modif backlog (#122)
+- docs(conception): ajoute le backlog du jalon 3 (#73)
+- docs: ajout de la chartre graphique (#72)
+- docs: ajout du parcours utilisateurs (#71)
+- docs: architecture du projet (#70)
+- docs: modele de donnees (#69)
+- docs(architecture): derniers choix techniques (#50) (#66)
+- docs(securite): ajoute le document de securite de l'application (#62)
+- docs(conception): ajoute les diagrammes de cas d'usage (#61)
+
 # [0.1.0 - 2026-11-25]
 
 ### Added

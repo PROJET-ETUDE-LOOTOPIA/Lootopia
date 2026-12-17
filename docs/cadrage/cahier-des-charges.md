@@ -7,7 +7,7 @@
 | **Document** | Cahier des charges, Lootopia (MVP) |
 | **Version** | 1.7 |
 | **Date** | 15/12/2026 |
-| **Statut** | À relire et valider par l'équipe |
+| **Statut** | Validé par l'équipe |
 | **Rédacteurs** | Mathéo Souchet, Elias Forget, Alexis Ballenghien, Alexis Cantin, Arthur Millet |
 | **Document de référence** | Note de cadrage v1.0 du 28/09/2026 |
 | **Documents liés** | [Journal des décisions](journal-des-decisions.md), [Politique d'usage de l'IA](politique-IA.md), [Rétroplanning](retroplanning.md), [Analyse des risques et plans B](analyse-des-risques.md), [RACI](raci.md), [Modèle de données](../conception/modele-de-donnees.md) |
@@ -24,8 +24,8 @@
 | 1.3 | 29/10/2026 | Équipe, rédaction assistée par Claude (Anthropic) | Retrait du journal des actions sensibles (TR-1 et TR-3 supprimées, TR-2 renumérotée TR-1). Complexité jugée disproportionnée par rapport à la valeur apportée pour le MVP, remplacé par du logging applicatif classique. Voir [D-013](journal-des-decisions.md#d-013--retrait-du-journal-des-actions-sensibles) |
 | 1.4 | 29/10/2026 | Équipe, rédaction assistée par Claude (Anthropic) | RM15 alignée sur le même mécanisme de fermeture que RM11. Une chasse dont la date de fermeture est dépassée entre en fermeture (statut `closing` puis `closed`) comme pour une suppression volontaire, au lieu de rester indéfiniment `published`, sans e-mail de prévenance. Voir [D-014](journal-des-decisions.md#d-014--fermeture-dune-chasse-par-date-alignée-sur-rm11) |
 | 1.5 | 14/12/2026 | Alexis Ballenghien, rédaction assistée par Claude (Anthropic) | Réponses proposées aux questions ouvertes de l'issue #55, à valider par l'équipe : connexion Google avec une adresse déjà utilisée et compte Google confirmé (D-015), pseudo non unique (D-016), e-mail envoyé quand l'adresse a déjà un compte (D-017), adresse non conservée au bannissement et e-mail aux joueurs maintenu (D-018), fermeture forcée 30 jours après l'entrée en fermeture (D-019), signal de temps de jeu toutes les 30 s et seuil de 60 s (D-020), Brevo en remplacement de Mailjet (D-021), tâche de fermeture toutes les minutes (D-022). Réponses reportées dans US-1.1, RM11, RM12, RM15, US-4.6, 5.3, 5.4 et 8.3 |
-| 1.6 | 15/12/2026 | Équipe, rédaction assistée par Claude (Anthropic) | Confirmation d'e-mail obligatoire avant la première connexion : le compte est créé à l'inscription mais ne peut pas se connecter tant que l'adresse n'est pas confirmée (US-1.1, US-1.2, US-1.5, RM16). Le compte « utilisable avant confirmation » est abandonné. Voir [D-023](journal-des-decisions.md#d-015--connexion-bloquée-tant-que-le-mail-nest-pas-confirmé) |
-| 1.7 | 15/12/2026 | Équipe, rédaction assistée par Claude (Anthropic) | Signalement étendu à un joueur (US-7.1, matrice 2.1). Ajout du module M8 : pages FAQ, Contact, Conditions d'utilisation, Politique de confidentialité et Mentions légales (US-8.1 à US-8.5). Voir [D-024](journal-des-decisions.md#d-016--signalement-dun-joueur-et-pages-dinformation-et-légales). Règles du mot de passe complétées dans US-1.1 |
+| 1.6 | 15/12/2026 | Équipe, rédaction assistée par Claude (Anthropic) | Confirmation d'e-mail obligatoire avant la première connexion : le compte est créé à l'inscription mais ne peut pas se connecter tant que l'adresse n'est pas confirmée (US-1.1, US-1.2, US-1.5, RM16). Le compte « utilisable avant confirmation » est abandonné. Voir [D-023](journal-des-decisions.md#d-023--connexion-bloquée-tant-que-le-mail-nest-pas-confirmé) |
+| 1.7 | 15/12/2026 | Équipe, rédaction assistée par Claude (Anthropic) | Signalement étendu à un joueur (US-7.1, matrice 2.1). Ajout du module M8 : pages FAQ, Contact, Conditions d'utilisation, Politique de confidentialité et Mentions légales (US-8.1 à US-8.5). Voir [D-024](journal-des-decisions.md#d-024--signalement-dun-joueur-et-pages-dinformation-et-légales). Règles du mot de passe complétées dans US-1.1 |
 
 **Table des matières**
 

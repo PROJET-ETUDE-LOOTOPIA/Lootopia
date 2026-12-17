@@ -198,7 +198,7 @@ Aucune décision enregistrée pour l'instant.
   - 1 : Aucune limite (règle actuelle). Simple, mais des chasses restent ouvertes sans fin, avec des participations qui ne se terminent jamais.
   - 2 : Fermeture forcée 7 jours après l'entrée en fermeture. Ferme vite, mais peut couper un joueur occasionnel.
   - 3 : Fermeture forcée 30 jours après l'entrée en fermeture. Laisse largement le temps de finir une chasse, qui se joue en quelques étapes.
-- **Décision** : Option 3 : 30 jours après `closing_at`, la tâche planifiée passe la chasse à `closed`, quelle que soit la raison de sa fermeture. Les participations encore en cours restent enregistrées avec le statut « en cours » mais ne peuvent plus avancer. L'e-mail de prévenance (RM11) indique la date limite. Proposée le 14/12/2026 par le référent Back et API, à valider par l'équipe.
+- **Décision** : Option 3 : 30 jours après `closing_at`, la tâche planifiée passe la chasse à `closed`, quelle que soit la raison de sa fermeture. Les participations encore en cours restent enregistrées avec le statut « en cours » mais ne peuvent plus avancer. L'e-mail de prévenance (RM11) indique la date limite. Proposée le 14/12/2026 par le référent Back et API, validée par l'équipe.
 - **Raison** : 30 jours laissent le temps de finir à un joueur qui ne joue pas tous les jours, tout en garantissant qu'aucune chasse ne reste en fermeture indéfiniment. La règle utilise des colonnes et un index qui existent déjà.
 - **Conséquences** : la tâche planifiée (D-022) traite aussi ces chasses. Le service de validation d'une étape refuse une réponse sur une chasse `closed`. RM11 et RM15 sont précisées dans le cahier des charges v1.5, la section 5 du modèle de données décrit la fermeture forcée.
 - **Revoir si** : des joueurs signalent avoir perdu une chasse en cours.
@@ -210,7 +210,7 @@ Aucune décision enregistrée pour l'instant.
   - 1 : Un signal toutes les 15 s, seuil de 30 s. Précis, mais 4 requêtes par minute et par joueur.
   - 2 : Un signal toutes les 30 s, seuil de 60 s. 2 requêtes par minute, un signal perdu ou en retard est toléré.
   - 3 : Un signal toutes les 60 s, seuil de 120 s. Moins de requêtes, mais jusqu'à 2 minutes comptées en trop après un arrêt.
-- **Décision** : Option 2 : un signal toutes les 30 secondes pendant que l'écran de jeu est visible, et un seuil d'inactivité de 60 secondes. Le front n'envoie aucun signal quand la page est cachée et en envoie un dès qu'elle redevient visible. Proposée le 14/12/2026 par le référent Back et API, à valider par l'équipe.
+- **Décision** : Option 2 : un signal toutes les 30 secondes pendant que l'écran de jeu est visible, et un seuil d'inactivité de 60 secondes. Le front n'envoie aucun signal quand la page est cachée et en envoie un dès qu'elle redevient visible. Proposée le 14/12/2026 par le référent Back et API, validée par l'équipe.
 - **Raison** : l'erreur reste inférieure à une minute par interruption, la charge reste faible, et le seuil de deux intervalles absorbe un signal perdu sur un réseau mobile. Ne pas envoyer de signal quand la page est cachée évite de dépendre du ralentissement des minuteurs, et respecte US-4.6 (« le temps où je ne suis pas connecté à la chasse n'est pas compté »).
 - **Conséquences** : la route `POST /api/participations/{id}/heartbeat` applique ces valeurs. Le limiteur de débit refuse des signaux beaucoup plus fréquents. US-4.6 est précisée dans le cahier des charges v1.5.
 - **Revoir si** : le temps mesuré pendant les essais avec un tiers paraît faux.
@@ -223,7 +223,7 @@ Aucune décision enregistrée pour l'instant.
   - 1 : Brevo : 300 e-mails par jour sans limite de durée, données hébergées dans l'Union européenne, mention « Sent with Brevo » ajoutée aux e-mails.
   - 2 : Resend : 3 000 e-mails par mois et 100 par jour, région d'envoi en Irlande disponible mais non confirmée pour l'offre gratuite.
   - 3 : SendGrid : offre gratuite retirée en 2025.
-- **Décision** : Option 1. Proposée le 14/12/2026 par le référent Back et API, à valider par l'équipe.
+- **Décision** : Option 1. Proposée le 14/12/2026 par le référent Back et API, validée par l'équipe.
 - **Raison** : quota quotidien supérieur à celui de Mailjet (200 par jour) et données dans l'UE, ce qui ne change rien à la section 5.4 du cahier.
 - **Conséquences** : comparaison détaillée et sources dans la section 7.1 d'`ARCHITECTURE.md`. Le service d'envoi lit le fournisseur et la clé dans les variables d'environnement pour qu'un changement reste une affaire de configuration. Section 5.3 du cahier mise à jour en v1.5.
 - **Revoir si** : l'offre gratuite de Brevo change (à revérifier avant la démonstration).
@@ -235,7 +235,7 @@ Aucune décision enregistrée pour l'instant.
   - 1 : Toutes les minutes. La chasse change de statut au plus une minute après sa date. Requêtes très légères grâce aux index partiels.
   - 2 : Toutes les 5 minutes. Même logique, jusqu'à 5 minutes de retard.
   - 3 : Une fois par heure ou par jour. Retard visible : la chasse resterait affichée comme ouverte après sa date.
-- **Décision** : Option 1 : toutes les minutes, avec `node-cron` (section 10.5 d'`ARCHITECTURE.md`). En complément, les services qui listent les chasses et qui créent une participation vérifient eux-mêmes `closes_at`, pour qu'aucun joueur ne puisse rejoindre une chasse après sa date pendant la minute qui précède le passage de la tâche (US-4.1). Proposée le 14/12/2026 par le référent Back et API, à valider par l'équipe.
+- **Décision** : Option 1 : toutes les minutes, avec `node-cron` (section 10.5 d'`ARCHITECTURE.md`). En complément, les services qui listent les chasses et qui créent une participation vérifient eux-mêmes `closes_at`, pour qu'aucun joueur ne puisse rejoindre une chasse après sa date pendant la minute qui précède le passage de la tâche (US-4.1). Proposée le 14/12/2026 par le référent Back et API, validée par l'équipe.
 - **Raison** : la date est saisie à la minute près, une fréquence d'une minute suit donc cette précision. Le coût est négligeable grâce aux index partiels. La vérification directe dans les services rend la règle exacte sans dépendre de la tâche.
 - **Conséquences** : RM15 est précisée dans le cahier des charges v1.5, et la section 5 du modèle de données indique la fréquence.
 - **Revoir si** : le serveur passe à plusieurs instances (voir le « Revoir si » de la section 10.5 d'`ARCHITECTURE.md`).
@@ -291,7 +291,7 @@ Aucune décision enregistrée pour l'instant.
   - 2 : Lier automatiquement le compte Google au compte existant dès que les adresses sont identiques. Le plus confortable, mais Google indique que `email_verified` peut être vrai alors que l'adresse a changé de propriétaire depuis : quelqu'un pourrait prendre le contrôle d'un compte existant.
   - 3 : Lier automatiquement seulement quand Google fait autorité sur l'adresse, c'est-à-dire, selon la documentation de Google, une adresse `@gmail.com`, ou `email_verified` vrai avec un domaine Google Workspace (`hd`). Sinon, refuser avec un message qui invite à se connecter avec son mot de passe.
   - 4 : Toujours demander le mot de passe du compte existant avant de lier. Le plus sûr, mais il faut un écran et une route de plus.
-- **Décision** : Option 3. Un compte créé avec Google est considéré comme confirmé (`email_verified_at` renseigné) quand Google indique `email_verified` vrai. Proposée le 14/12/2026 par le référent Back et API, à valider par l'équipe et le référent Données et sécurité.
+- **Décision** : Option 3. Un compte créé avec Google est considéré comme confirmé (`email_verified_at` renseigné) quand Google indique `email_verified` vrai. Proposée le 14/12/2026 par le référent Back et API, validée par l'équipe et le référent Données et sécurité.
 - **Raison** : c'est la recommandation de Google pour lier des comptes, elle évite la prise de contrôle de l'option 2 sans ajouter d'écran comme l'option 4. Confirmer un compte Google évite d'envoyer un e-mail de confirmation pour une adresse que Google a déjà vérifiée, ce qui économise aussi le quota Mailjet.
 - **Conséquences** : la route `POST /api/auth/google` vérifie le jeton avec la bibliothèque officielle de Google, identifie le compte par `sub` (jamais par l'adresse) et applique cette règle. Aucune colonne n'est ajoutée au modèle de données. US-1.1 est précisée dans le cahier des charges v1.5.
 - **Revoir si** : des utilisateurs avec une adresse non Gmail et hors Workspace sont trop souvent bloqués (passer à l'option 4).
@@ -304,7 +304,7 @@ Aucune décision enregistrée pour l'instant.
   - 1 : Pseudo unique. Chacun est identifiable sans ambiguïté, mais l'inscription doit répondre « pseudo déjà pris », une erreur que la fiche OWASP sur l'authentification cite comme exemple de message qui révèle l'existence d'un compte. C'est contraire à l'esprit de US-1.1, qui renvoie le même message que l'adresse existe ou non.
   - 2 : Pseudo non unique. Aucune erreur révélatrice, rien à vérifier, mais deux joueurs peuvent porter le même pseudo dans le suivi d'une chasse.
   - 3 : Pseudo non unique, affiché avec un suffixe (par exemple « Capitaine#4821 »). Supprime l'ambiguïté, mais ajoute un champ et une règle d'affichage.
-- **Décision** : Option 2. Proposée le 14/12/2026 par le référent Back et API, à valider par l'équipe et le référent Données et sécurité.
+- **Décision** : Option 2. Proposée le 14/12/2026 par le référent Back et API, validée par l'équipe et le référent Données et sécurité.
 - **Raison** : le pseudo n'est qu'un nom d'affichage. L'option 2 garde l'inscription neutre (US-1.1) et ne demande aucun changement du modèle de données, qui ne prévoit pas d'index unique sur `pseudo`. Les rares doublons ne gênent pas le scénario de démonstration.
 - **Conséquences** : aucune contrainte d'unicité sur `users.pseudo`. L'Admin distingue les comptes par leur identifiant dans la liste des signalements.
 - **Revoir si** : les doublons gênent le suivi Organisateur (passer à l'option 3).
@@ -317,7 +317,7 @@ Aucune décision enregistrée pour l'instant.
   - 1 : Ne rien envoyer. Mais le message affiché devient faux, et l'utilisateur qui a oublié qu'il avait un compte attend un e-mail qui n'arrive jamais.
   - 2 : Envoyer un e-mail d'information sans lien sensible : « Quelqu'un a essayé de créer un compte Lootopia avec cette adresse. Si c'est vous, vous avez déjà un compte : connectez-vous, ou utilisez "Mot de passe oublié". Si ce n'est pas vous, vous pouvez ignorer ce message. » Avec un lien vers la page de connexion et un lien vers la page « Mot de passe oublié », sans jeton. Pour un compte créé avec Google, le texte invite à se connecter avec Google.
   - 3 : Envoyer directement un lien de réinitialisation du mot de passe. Pratique, mais crée un jeton à chaque tentative d'inscription, déclenchable par n'importe qui.
-- **Décision** : Option 2. Proposée le 14/12/2026 par le référent Back et API, à valider par l'équipe et le référent Données et sécurité.
+- **Décision** : Option 2. Proposée le 14/12/2026 par le référent Back et API, validée par l'équipe et le référent Données et sécurité.
 - **Raison** : le message affiché reste vrai, le propriétaire est prévenu d'une tentative, et aucun jeton n'est créé à la demande d'un tiers. La fiche OWASP sur l'authentification rappelle aussi qu'une différence de temps de réponse peut révéler un compte : l'envoi de l'e-mail se fait donc après la réponse à l'utilisateur, dans les deux cas.
 - **Conséquences** : un modèle d'e-mail de plus dans le service d'envoi. Cet envoi compte dans le limiteur de débit des e-mails (section 5.1 du cahier) et dans le quota Mailjet.
 - **Revoir si** : ces e-mails sont utilisés pour harceler une adresse (renforcer la limite par adresse).
@@ -330,7 +330,7 @@ Aucune décision enregistrée pour l'instant.
   - 1 : Ne rien conserver (règle actuelle). Respecte la minimisation des données (section 5.4 du cahier), mais permet la réinscription.
   - 2 : Conserver une empreinte (hachage) de l'adresse dans une liste de blocage, pendant une durée fixée. Empêche la réinscription avec la même adresse, mais une empreinte d'adresse reste une donnée personnelle : il faut une nouvelle table, une durée de conservation justifiée (la CNIL demande une durée liée à la finalité) et une mention dans le registre des traitements. Une personne bannie peut de toute façon utiliser une autre adresse.
   - 3 : Conserver l'adresse en clair. Même effet que l'option 2, avec plus de risque.
-- **Décision** : Option 1, et l'e-mail aux joueurs touchés par un bannissement est maintenu (RM12). Proposée le 14/12/2026 par le référent Back et API, à valider par l'équipe et le référent Données et sécurité.
+- **Décision** : Option 1, et l'e-mail aux joueurs touchés par un bannissement est maintenu (RM12). Proposée le 14/12/2026 par le référent Back et API, validée par l'équipe et le référent Données et sécurité.
 - **Raison** : le blocage d'une adresse se contourne avec une autre adresse, alors que sa conservation ajoute une donnée personnelle et une règle de durée à documenter. Pour un MVP de démonstration, le bénéfice ne justifie pas ce coût. L'e-mail aux joueurs est leur seule information sur la disparition de leur progression.
 - **Conséquences** : aucun changement du modèle de données ni de RM12. La réinscription reste une limite assumée.
 - **Revoir si** : des réinscriptions de comptes bannis sont constatées après une mise en service réelle (étudier l'option 2 avec le registre des traitements).

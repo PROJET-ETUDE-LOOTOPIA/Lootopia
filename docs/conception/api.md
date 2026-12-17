@@ -46,7 +46,7 @@ Déclaration d'usage de l'IA : ce document a été rédigé avec l'aide de Claud
 | --- | --- |
 | Préfixe | Toutes les routes commencent par `/api`, comme la route de contrôle `GET /api/health` déjà présente dans `backend/src/app.ts`. |
 | Format | Corps des requêtes et des réponses en JSON (`Content-Type: application/json`). |
-| Noms de champs | En anglais et en camelCase dans le JSON (`expectedAnswer`, `closesAt`), pour rester proches des colonnes de `schema.sql` (`expected_answer`, `closes_at`). |
+| Noms de champs | En anglais et en camelCase dans le JSON (`closesAt`, `createdAt`), pour rester proches des colonnes de `schema.sql` (`closes_at`, `created_at`). |
 | Identifiants | UUID, comme toutes les clés primaires du modèle de données (section 1 du modèle). |
 | Dates | Format ISO 8601 en UTC dans les réponses (`2026-12-14T10:30:00Z`). La date de fermeture est saisie en heure de Paris (RM15) et convertie par le serveur. |
 | Pagination | Paramètre `page` (à partir de 1), 20 éléments par page (US-2.1). Réponse : `{ "items": [...], "page": 1, "pageSize": 20, "total": 57 }`. |
@@ -113,11 +113,11 @@ Règles du format :
 
 ## 3. Règles à respecter pour toutes les routes
 
-1. **La réponse attendue d'une étape n'est jamais envoyée au front, quelle que soit la route** (RM6, section 5.1). Aucune réponse de l'API ne contient `expected_answer` ni `expected_answer_normalized`. Un test automatique parcourt toutes les réponses de l'API pour le vérifier (section 5.1 du cahier des charges). Voir le point à valider [P1](#12-points-à-valider) sur la relecture par l'Organisateur (US-3.2).
+1. **La réponse attendue d'une étape n'est jamais envoyée au front, quelle que soit la route** (RM6, section 5.1). Aucune réponse de l'API ne contient `expected_answer_normalized`, seule forme stockée de la réponse attendue. Un test automatique parcourt toutes les réponses de l'API pour le vérifier (section 5.1 du cahier des charges). Voir le point à valider [P1](#12-points-à-valider) sur la relecture par l'Organisateur (US-3.2).
 2. **Toutes les erreurs ont le même format** (section 2).
 3. **Les messages d'erreur ne donnent aucune information technique et ne révèlent jamais si un e-mail a déjà un compte** (section 2.1).
 4. **Les droits sont contrôlés par le serveur à chaque appel** (section 5.1) : d'abord la session (401), puis le droit sur la ressource (403).
-5. **Toutes les saisies sont validées par le serveur** (section 5.1), même si le front les vérifie déjà. Les longueurs reprennent les contraintes de `schema.sql` (titre de 3 à 100 caractères, description jusqu'à 1 000 caractères).
+5. **Toutes les saisies sont validées par le serveur** (section 5.1), même si le front les vérifie déjà. Les longueurs reprennent les contraintes de `schema.sql` : pseudo jusqu'à 30 caractères, titre de chasse de 3 à 100 caractères, description jusqu'à 1 000 caractères, titre d'étape jusqu'à 100 caractères, consigne jusqu'à 1 000 caractères, réponse attendue jusqu'à 255 caractères une fois normalisée, motif de signalement jusqu'à 1 000 caractères.
 6. **Les champs inconnus sont refusés** (400) plutôt qu'ignorés, pour qu'un client ne puisse pas glisser un `accountType`, un `ownerId` ou un `status` dans une requête.
 7. **Aucune saisie de joueur n'est stockée** (modèle de données, section 1) : une tentative n'enregistre que l'étape, la date et le résultat.
 8. **Le limiteur de débit (429)** protège la connexion, l'inscription, les envois d'e-mails, les réponses aux étapes et la recherche par code d'invitation (section 5.1 du cahier, document de sécurité section 5). Les valeurs restent à fixer (point S9 du document de sécurité).
@@ -188,7 +188,7 @@ Le back répond `202 Accepted` :
 
 | Erreur | Cas |
 | --- | --- |
-| 400 `VALIDATION_ERROR` | Pseudo vide, e-mail mal formé, mot de passe de moins de 8 caractères ou sans chiffre ou sans caractère spécial (US-1.1). Erreurs par champ dans `details`. |
+| 400 `VALIDATION_ERROR` | Pseudo vide ou de plus de 30 caractères, e-mail mal formé, mot de passe de moins de 8 caractères ou sans chiffre ou sans caractère spécial (US-1.1). Erreurs par champ dans `details`. |
 | 429 `TOO_MANY_REQUESTS` | Trop d'inscriptions depuis la même origine (limitation des envois d'e-mails, modèle de données section 6). |
 
 Une adresse déjà utilisée ne donne jamais d'erreur. Le pseudo n'a pas à être unique (proposition D-016 de l'issue #55) : un pseudo déjà porté ne donne pas d'erreur non plus.
@@ -438,7 +438,7 @@ Réponse `200 OK` :
 | `closesAt` | Date de fermeture choisie par l'Organisateur (RM15), ou `null` s'il n'en a pas fixé. Le front affiche « Fin le ... » seulement si elle existe. |
 | `status` | `published`, `closing` ou `closed` (`draft` pour l'Organisateur seulement). |
 | `endReason` | `owner_deleted` ou `closing_date_reached` quand la chasse est en fermeture. Un utilisateur sans participation voit alors « Cette chasse n'accepte plus de nouveaux joueurs » (US-2.2), sans bouton. |
-| `finishBefore` | Seulement pour une chasse en fermeture : date limite pour terminer une participation en cours, 30 jours après l'entrée en fermeture (`closing_at` + 30 jours, D-019). `null` sinon. Le front l'affiche au joueur en cours dans le rappel « Cette chasse se termine bientôt ». |
+| `finishBefore` | Seulement pour une chasse en fermeture : date limite pour terminer une participation en cours, 30 jours après l'entrée en fermeture (`closes_at` + 30 jours, D-019, `closes_at` valant la date d'entrée en fermeture). `null` sinon. Le front l'affiche au joueur en cours dans le rappel « Cette chasse se termine bientôt ». |
 | `organizer` | `pseudo` vaut `null` et `deleted` vaut `true` si l'organisateur a supprimé son compte : le front affiche « compte supprimé » (RM11). |
 | `myRole` | `organizer`, `player` ou `null`. Aucun bouton si `organizer` (US-2.2). |
 | `myParticipation` | `{ "id": "...", "status": "in_progress", "validatedStepCount": 2 }`, avec le statut `in_progress` ou `completed`, ou `null`. Le front choisit « Reprendre » ou « Chasse terminée » (US-2.2) et affiche la progression (« Étape 3 sur 6 ») à partir de `validatedStepCount` et `stepCount`. |
@@ -543,7 +543,7 @@ Le back calcule la forme normalisée de la réponse (RM9), place l'étape après
 
 | Erreur | Cas |
 | --- | --- |
-| 400 `VALIDATION_ERROR` | Titre, consigne ou réponse attendue vides. |
+| 400 `VALIDATION_ERROR` | Titre, consigne ou réponse attendue vides. Titre de plus de 100 caractères, consigne de plus de 1 000 caractères, réponse attendue de plus de 255 caractères une fois normalisée. |
 | 403 `FORBIDDEN` | Chasse d'un autre utilisateur. |
 | 404 `NOT_FOUND` | Chasse inexistante. |
 | 409 `CONFLICT` | Chasse déjà publiée (RM8). |
@@ -552,7 +552,7 @@ Le back calcule la forme normalisée de la réponse (RM9), place l'étape après
 
 `PATCH /api/hunts/{huntId}/steps/{stepId}` · **Organisateur de la chasse** · Must · US-3.2, RM8
 
-Le front envoie les seuls champs modifiés (`title`, `instruction`, `expectedAnswer`). Si `expectedAnswer` change, la forme normalisée est recalculée. Le back répond `200 OK` avec l'étape, sans la réponse attendue.
+Le front envoie les seuls champs modifiés (`title`, `instruction`, `expectedAnswer`). Si `expectedAnswer` est envoyée, seule sa forme normalisée est enregistrée, à la place de l'ancienne. Le back répond `200 OK` avec l'étape, sans la réponse attendue.
 
 Erreurs : les mêmes que O4, plus 404 si l'étape n'appartient pas à cette chasse.
 
@@ -683,7 +683,7 @@ Le back répond `200 OK` :
       "reachedStep": 2,
       "stepCount": 3,
       "status": "in_progress",
-      "startedAt": "2026-12-14T09:00:00Z",
+      "createdAt": "2026-12-14T09:00:00Z",
       "activeSeconds": null
     }
   ],
@@ -693,7 +693,8 @@ Le back répond `200 OK` :
 }
 ```
 
-- `reachedStep` est le rang de l'étape atteinte (X sur N, US-6.1), calculé à partir de `participations.last_validated_position`, puisque les positions peuvent avoir des trous.
+- `reachedStep` est le rang de l'étape atteinte (X sur N, US-6.1), calculé à partir de la tentative réussie de plus grande position dans `attempts` (modèle de données, section 6), puisque les positions peuvent avoir des trous.
+- `createdAt` est la date à laquelle le joueur a rejoint la chasse (US-6.1 « date de début »).
 - `activeSeconds` n'est renseigné que pour une participation terminée (US-6.1 « temps total si terminé »).
 - `counts` reste calculé sur toute la chasse, quel que soit le filtre (US-6.2).
 - La route reste disponible pour une chasse en fermeture par date (US-3.7 : elle « reste visible dans ma vue de suivi »).
@@ -710,10 +711,10 @@ Le back répond `200 OK` :
 
 `POST /api/hunts/{huntId}/participations` · **Utilisateur connecté, sauf l'Organisateur de la chasse** · Must · US-4.1, RM2
 
-Le front n'envoie rien. Le back crée la participation (statut `in_progress`, `last_validated_position = 0`, `started_at`) et répond `201 Created` :
+Le front n'envoie rien. Le back crée la participation (statut `in_progress`, `created_at`) et répond `201 Created` :
 
 ```json
-{ "id": "f0e1...", "huntId": "a3b1...", "status": "in_progress", "startedAt": "2026-12-14T09:00:00Z" }
+{ "id": "f0e1...", "huntId": "a3b1...", "status": "in_progress", "createdAt": "2026-12-14T09:00:00Z" }
 ```
 
 L'utilisateur devient Joueur de la chasse.
@@ -728,7 +729,7 @@ L'utilisateur devient Joueur de la chasse.
 
 `GET /api/participations/{participationId}/current-step` · **Joueur de la chasse** · Must · US-4.2, US-4.4, RM5
 
-Le back calcule l'étape courante (plus petite position strictement supérieure à `last_validated_position`, modèle de données section 6) et répond `200 OK` :
+Le back calcule l'étape courante (plus petite position strictement supérieure à celle de la dernière tentative réussie, modèle de données section 6) et répond `200 OK` :
 
 ```json
 {
@@ -758,7 +759,7 @@ Le front envoie l'étape à laquelle il répond et la saisie du joueur :
 { "stepId": "8d2f...", "answer": "  Un LION " }
 ```
 
-Le back vérifie que `stepId` est bien l'étape courante, normalise la saisie (RM9), la compare à `expected_answer_normalized`, enregistre une tentative dans `attempts` (étape, date, résultat, sans la saisie) et répond `200 OK`.
+Le back vérifie que `stepId` est bien l'étape courante, normalise la saisie (RM9), la compare à `expected_answer_normalized`, enregistre une tentative dans `attempts` (étape, date, résultat, sans la saisie) et répond `200 OK`. Une tentative réussie fait avancer la progression : aucune autre écriture n'est nécessaire dans `participations` tant que la chasse n'est pas terminée.
 
 Mauvaise réponse, aucun changement d'état (US-4.3) :
 
@@ -833,7 +834,7 @@ Le back répond `200 OK` :
   "activeSeconds": 1260,
   "stepsCompleted": 3,
   "attemptsCount": 5,
-  "badge": { "code": "completion", "awardedAt": "2026-12-14T09:45:00Z" }
+  "badge": { "code": "completion", "createdAt": "2026-12-14T09:45:00Z" }
 }
 ```
 
@@ -859,7 +860,7 @@ Le résultat reste consultable plus tard (US-5.2), y compris quand la chasse est
       "hunt": { "id": "a3b1...", "title": "Le trésor du port", "status": "published" },
       "status": "completed",
       "progress": { "validatedSteps": 3, "totalSteps": 3 },
-      "startedAt": "2026-12-14T09:00:00Z",
+      "createdAt": "2026-12-14T09:00:00Z",
       "completedAt": "2026-12-14T09:45:00Z"
     }
   ],
@@ -977,7 +978,7 @@ Chaque ligne de la matrice 2.1 du cahier des charges est couverte par au moins u
 | `hunts` | C1, C2, C3, O2 à O13, P1 | O1, O2, O10, O11, A10, S3, P3 (passage à `closed`) |
 | `steps` | O3, O8, O9, P2, P3 | O4, O5, O6, O7 |
 | `participations` | C2, O12, O13, P2 à P6 | P1, P3, P4, A10, S3 |
-| `attempts` | P5 | P3 |
+| `attempts` | P2, P3, P5, P6, C2, O13 | P3 |
 | `badges` | P5 | P3 |
 | `reports` | S2 | S1 |
 | `sessions` | Toutes les routes réservées à un utilisateur connecté | A4, A5 (création), A6 (suppression), A9, A10, S3 (suppression de toutes les sessions du compte) |
@@ -1026,7 +1027,7 @@ Les règles de l'étape QCM sont rédigées dans `docs/conception/regles-etapes/
 
 | Réf. | Point | Proposition de ce document | Source du doute |
 | --- | --- | --- | --- |
-| P1 | Relecture de la réponse attendue par l'Organisateur | Elle n'est jamais renvoyée, ni à l'Organisateur. Il la ressaisit s'il veut la changer. | US-3.2 la dit « relisible par l'Organisateur tant que la chasse est en brouillon », alors que la section 5.1 du cahier et l'issue #49 disent qu'aucune réponse de l'API ne la contient, quel que soit le point d'accès. Les deux ne peuvent pas être vraies en même temps. |
+| P1 | Relecture de la réponse attendue par l'Organisateur | Elle n'est jamais renvoyée, ni à l'Organisateur. Il la ressaisit s'il veut la changer. Le modèle de données ne stocke plus que sa forme normalisée : la saisie d'origine n'existe donc plus côté serveur. | US-3.2 la dit « relisible par l'Organisateur tant que la chasse est en brouillon », alors que la section 5.1 du cahier et l'issue #49 disent qu'aucune réponse de l'API ne la contient, quel que soit le point d'accès. Les deux ne peuvent pas être vraies en même temps. |
 | P2 | Types d'étape (QCM) | Les routes du MVP gèrent une étape à réponse texte, comme le cahier v1.7 et `schema.sql`. Les changements qu'apporterait le QCM sont décrits en section 11, à valider. | Les règles de l'étape QCM (`docs/conception/regles-etapes/qcm.md`, branche `docs/maquettes`) décrivent des questions à choix, des points et un chronomètre, que ni le cahier ni le modèle de données ne prévoient. |
 | P3 | Détail d'une chasse `closed` | Visible seulement par son Organisateur et ses Joueurs (403 pour les autres). | US-2.2 ne décrit que les chasses publiées et en fermeture. |
 | P4 | Statut 409 ou 403 pour une action impossible dans l'état de la ressource (modifier les étapes d'une chasse publiée) | 409, pour la distinguer d'un problème de droits (403). | L'issue #49 définit 409 comme « déjà fait ». |

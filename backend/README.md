@@ -8,7 +8,7 @@ elle répond sur une unique adresse: `/api/health`.
 
 Le plus simple est de lancer tout le projet (base de données comprise) avec `docker compose up` depuis la racine du dépôt (voir le README principal).
 
-Pour lancer le serveur seul, sans Docker, il faut une base PostgreSQL accessible et la variable d'environnement `DATABASE_URL` (par exemple `postgres://lootopia:lootopia@localhost:5432/lootopia`) :
+Pour lancer le serveur seul, sans Docker, il faut une base PostgreSQL accessible et les variables d'environnement `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD` et `PGDATABASE` (lues par la bibliothèque pg) :
 
 1. Installer les outils dépendances : `npm install`
 2. Créer les tables : `npm run migrate`
@@ -17,10 +17,10 @@ Pour lancer le serveur seul, sans Docker, il faut une base PostgreSQL accessible
 
 ## Les commandes disponibles
 
-| Commande | À quoi elle sert |
-|---|---|
-| `npm run dev` | Démarre le serveur pour le développement. |
-| `npm run build` | Prépare la version finale du serveur dans le dossier `dist/`. |
-| `npm start` | Démarre la version finale préparée par `npm run build`. |
+| Commande          | À quoi elle sert                                                                           |
+| ----------------- | ------------------------------------------------------------------------------------------ |
+| `npm run dev`     | Démarre le serveur pour le développement.                                                  |
+| `npm run build`   | Prépare la version finale du serveur dans le dossier `dist/`.                              |
+| `npm start`       | Démarre la version finale préparée par `npm run build`.                                    |
 | `npm run migrate` | Applique à la base les migrations de `src/db/migrations/` qui n'ont pas encore été jouées. |
-| `npm test` | Lance les tests automatiques. |
+| `npm test`        | Lance les tests automatiques.                                                              |

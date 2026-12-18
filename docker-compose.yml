@@ -36,7 +36,11 @@ services:
     build: ./backend
     command: sh -c "npm run migrate && npm run dev"
     environment:
-      DATABASE_URL: postgres://${POSTGRES_USER:-lootopia}:${POSTGRES_PASSWORD:-lootopia}@db:5432/${POSTGRES_DB:-lootopia}
+      PGHOST: db
+      PGPORT: 5432
+      PGUSER: ${POSTGRES_USER:-lootopia}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-lootopia}
+      PGDATABASE: ${POSTGRES_DB:-lootopia}
       SCHEMA_SQL_PATH: /app/deploiement/sql/schema.sql
       SMTP_HOST: mailpit
       SMTP_PORT: 1025

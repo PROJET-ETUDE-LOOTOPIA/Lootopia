@@ -129,7 +129,10 @@ CREATE TABLE participations (
 );
 
 CREATE INDEX participations_player_idx ON participations (player_id);
-CREATE INDEX participations_hunt_status_idx ON participations (hunt_id, status);
+-- Suivi Organisateur et fermeture (hunt_id, status), et liste des participants d'une chasse
+-- filtrée par statut, du plus récent au plus ancien (O13).
+CREATE INDEX participations_hunt_status_created_idx
+    ON participations (hunt_id, status, created_at DESC);
 
 CREATE TABLE attempts (
     id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -142,6 +145,8 @@ CREATE TABLE attempts (
 CREATE INDEX attempts_participation_idx ON attempts (participation_id, step_id);
 CREATE INDEX attempts_correct_idx ON attempts (participation_id)
     WHERE is_correct;
+-- Clé étrangère step_id : suppression en cascade des étapes et statistiques par étape.
+CREATE INDEX attempts_step_idx ON attempts (step_id);
 
 CREATE TABLE badges (
     id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -167,6 +172,9 @@ CREATE TABLE reports (
 );
 
 CREATE INDEX reports_created_idx ON reports (created_at DESC);
+-- Clé étrangère target_hunt_id : signalements d'une chasse et suppression en cascade.
+CREATE INDEX reports_target_hunt_idx ON reports (target_hunt_id)
+    WHERE target_hunt_id IS NOT NULL;
 
 -- Sessions gardées par le serveur (express-session et connect-pg-simple).
 -- Les noms des colonnes sid, sess et expire sont imposés par connect-pg-simple,

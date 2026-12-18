@@ -355,7 +355,7 @@ Aucune date de passage à `closed` n'est stockée : le statut suffit, et ce pass
 | `closure_notified_at` | `timestamptz` | Oui | | Date d'envoi de l'e-mail de prévenance de fermeture (RM11). |
 | `created_at` | `timestamptz` | Non | `now()` | Date à laquelle le joueur a rejoint la chasse. |
 
-Index : `participations_player_idx` (mes participations), `participations_hunt_status_idx` (suivi Organisateur et fermeture).
+Index : `participations_player_idx` (mes participations), `participations_hunt_status_created_idx` sur (`hunt_id`, `status`, `created_at` décroissant) (suivi Organisateur, fermeture et liste des participants d'une chasse, O13).
 
 La position de la dernière étape validée se calcule à partir de `attempts` (section 6).
 
@@ -369,7 +369,7 @@ La position de la dernière étape validée se calcule à partir de `attempts` (
 | `is_correct` | `boolean` | Non | | Résultat. La saisie du joueur n'est jamais stockée. |
 | `created_at` | `timestamptz` | Non | `now()` | Date de la tentative. |
 
-Index : `attempts_participation_idx` sur (`participation_id`, `step_id`), `attempts_correct_idx` sur `participation_id` limité aux tentatives réussies (calcul de la progression).
+Index : `attempts_participation_idx` sur (`participation_id`, `step_id`), `attempts_correct_idx` sur `participation_id` limité aux tentatives réussies (calcul de la progression), `attempts_step_idx` sur `step_id` (clé étrangère vers `steps`).
 
 #### `badges`
 
@@ -391,7 +391,7 @@ Index : `attempts_participation_idx` sur (`participation_id`, `step_id`), `attem
 | `reason` | `varchar(1000)` | Non | | Motif, jamais vide (`reports_reason_not_blank`), 1 000 caractères au plus. |
 | `created_at` | `timestamptz` | Non | `now()` | Date du signalement. |
 
-Contrainte de table : `reports_one_target`, exactement une cible (chasse ou compte). Index : `reports_created_idx` (liste Admin, du plus récent au plus ancien).
+Contrainte de table : `reports_one_target`, exactement une cible (chasse ou compte). Index : `reports_created_idx` (liste Admin, du plus récent au plus ancien), `reports_target_hunt_idx` sur `target_hunt_id` limité aux signalements d'une chasse (clé étrangère vers `hunts`).
 
 #### `sessions`
 
@@ -506,3 +506,118 @@ Ces règles ne s'expriment pas simplement en base mais aussi par les services :
 ## 7. Points à définir
 
 Aucun point ouvert : le stockage des sessions est décrit dans la table `sessions` (section 3.1).
+
+## 8. Montée en charge
+
+Le volume de données attendu pour le projet reste faible : les optimisations de cette section ne sont pas mises en place dans la version livrée. Elles montrent les pistes étudiées et celles que l'on appliquerait si le volume augmentait fortement. Chaque piste indique le déclencheur qui justifierait de la mettre en œuvre.
+
+### 8.1 Pagination
+
+**Situation actuelle.** Les listes renvoyées par l'API (API, section « Pagination ») utilisent une pagination par numéro de page : `page` à partir de 1, 20 éléments par page, réponse `{ items, page, pageSize, total }`. Côté SQL, elle s'écrit avec `LIMIT 20 OFFSET (page - 1) * 20`, en plus d'un `count(*)` pour calculer `total`.
+
+Les listes concernées sont les chasses d'un organisateur, les participations d'une chasse (O13), l'historique d'un joueur (P6) et les signalements.
+
+**Limite à grande échelle.** `LIMIT` ne réduit pas la lecture à elle seule : PostgreSQL lit et jette les `OFFSET` premières lignes avant de renvoyer la page demandée.
+
+| Page demandée | Lignes lues pour en renvoyer 20 |
+|---|---|
+| 1 | 20 |
+| 100 | 2 000 |
+| 5 000 | 100 000 |
+
+Le temps de réponse augmente donc avec le numéro de page. De plus, si aucun index ne fournit l'ordre du tri, la base lit toutes les lignes qui correspondent au filtre, les trie, puis garde les 20 premières. Le `count(*)` du total relit lui aussi toutes les lignes qui correspondent au filtre.
+
+**Pistes de mise en œuvre.**
+
+1. **Index qui fournit l'ordre du tri.** La base lit les lignes dans l'ordre et s'arrête après la page. Exemples : `(hunt_id, status, created_at DESC)` sur `participations` pour O13, `(player_id, created_at DESC)` pour l'historique d'un joueur (P6), `reports_created_idx` pour les signalements. Dans `EXPLAIN`, le nœud `Sort` doit disparaître.
+2. **Pagination par curseur (keyset).** Le client envoie la dernière valeur reçue au lieu d'un numéro de page, par exemple `WHERE (created_at, id) < (:last_created_at, :last_id) ORDER BY created_at DESC, id DESC LIMIT 20`. Le coût reste constant, quelle que soit la profondeur, car la base se place directement sur le curseur grâce à l'index. Contrepartie : pas d'accès direct à une page numéro N, et le contrat de l'API change (`nextCursor` à la place de `page`).
+3. **Total approximatif ou supprimé.** Pour les très grandes listes, on peut ne pas calculer `total` (« page suivante » seulement), le mettre en cache, ou utiliser une estimation tirée des statistiques de PostgreSQL.
+4. **Limiter la page.** Plafonner `pageSize` côté serveur (20 fixe aujourd'hui) pour empêcher une requête qui renvoie des milliers de lignes.
+
+**Déclencheur.** À mettre en place quand une liste dépasse quelques dizaines de milliers de lignes pour un même filtre ou quand `EXPLAIN (ANALYZE, BUFFERS)` montre un `Sort` sur un grand nombre de lignes ou un `Rows Removed by Filter` élevé. Avec un volume modeste, l'index de la piste 1 suffit.
+
+### 8.2 Partitionnement
+
+**Principe.** Le partitionnement découpe une grosse table en plusieurs tables physiques (les partitions), selon la valeur d'une colonne (la clé de partition). Pour l'application, la table reste unique ; PostgreSQL envoie chaque ligne dans la bonne partition. Quand une requête filtre sur la clé de partition, la base ne lit que les partitions concernées (« élagage », *partition pruning*). Les index sont aussi plus petits, car chaque partition a les siens.
+
+**Tables candidates.**
+
+| Table | Pourquoi | Partitionnement possible |
+|---|---|---|
+| `attempts` | Table qui grossit le plus : une ligne par réponse envoyée, jamais modifiée | Par intervalle sur `created_at` (une partition par mois) |
+| `participations` | Les requêtes filtrent presque toujours sur une chasse (`hunt_id`) | Par hachage sur `hunt_id` (par exemple 8 partitions) |
+| `sessions` | Lignes temporaires, supprimées à l'expiration | Par intervalle sur `expire` (une partition par jour ou semaine) |
+
+**Intérêts.**
+
+1. **Élagage :** une requête qui filtre sur la clé ne lit qu'une partition (ex. les participations d'une chasse, ou les tentatives d'un mois).
+2. **Suppression rapide des anciennes données :** `DROP` ou `DETACH` d'une partition entière à la place d'un `DELETE` massif. Cela évite le travail de nettoyage de `VACUUM` et le gonflement de la table. Utile pour les sessions expirées ou l'archivage des anciennes tentatives.
+3. **Maintenance par morceaux :** `VACUUM`, `REINDEX` et les sauvegardes peuvent se faire partition par partition.
+
+**Contraintes spécifiques à notre schéma.**
+
+- **La clé de partition doit faire partie de toute clé primaire et de tout `UNIQUE`.** `participations` a une clé primaire `id` seule : partitionner par `hunt_id` impose une clé primaire `(hunt_id, id)`. `participations_one_per_player (hunt_id, player_id)` contient déjà `hunt_id` et reste valable.
+- **Les clés étrangères vers une table partitionnée doivent cibler sa clé primaire complète.** `attempts` et `badges` référencent `participations (id)`. Après un partitionnement de `participations`, ils devraient référencer `(hunt_id, id)`, donc recevoir une colonne `hunt_id` en plus. C'est un changement de schéma important, et c'est pourquoi on ne partitionne pas `participations` sans besoin avéré.
+- **`attempts` est plus simple :** aucune table ne la référence. Sa clé primaire doit devenir `(id, created_at)` pour un partitionnement par date. Ses clés étrangères vers `participations` et `steps` restent possibles.
+- **Les requêtes doivent filtrer sur la clé de partition** pour profiter de l'élagage. La progression d'un joueur filtre sur `participation_id`, pas sur `created_at` : un partitionnement par date de `attempts` ne l'accélérerait pas, la base devrait consulter chaque partition (avec un index chaque fois). Un partitionnement par hachage sur `participation_id` serait mieux adapté à cette requête.
+- **Les partitions par date doivent être créées à l'avance** (tâche planifiée ou extension comme `pg_partman`). Sans partition correspondante, l'insertion échoue, sauf s'il existe une partition `DEFAULT`.
+- **Un `SELECT` sans filtre sur la clé** parcourt toutes les partitions : il est légèrement plus lent qu'avec une table unique.
+
+**Déclencheur.** À envisager quand une table dépasse plusieurs dizaines de millions de lignes (en pratique `attempts` d'abord), quand la maintenance (`VACUUM`, `REINDEX`, sauvegarde) devient trop longue, ou quand le besoin d'archiver ou de purger les anciennes données apparaît. En dessous, les index de la section 3.1 suffisent : le partitionnement ajoute de la complexité (contraintes ci-dessus, gestion des partitions) pour un gain nul sur de petites tables.
+
+### 8.3 Vues matérialisées
+
+**Principe.** Une vue matérialisée stocke sur disque le résultat d'une requête, comme une table en lecture seule. Les lectures consultent ce résultat déjà calculé au lieu de refaire les jointures et les agrégats. Les données sont mises à jour par `REFRESH MATERIALIZED VIEW`, à la demande ou par une tâche planifiée. Entre deux rafraîchissements, elles ont du retard.
+
+**Requêtes candidates.**
+
+| Requête | Pourquoi | Contenu de la vue |
+|---|---|---|
+| C1 · liste des chasses publiées | Chaque ligne demande le nombre d'étapes et le pseudo de l'organisateur (`steps`, `users`), et la liste est la plus consultée | Chasses `published` et `public` avec `stepCount` et pseudo, triées par date de publication |
+| O12 · liste des chasses d'un organisateur | Demande `participantCount` : un agrégat sur `participations` pour chaque chasse | Une ligne par chasse avec `stepCount` et `participantCount` |
+| O13 · participants d'une chasse | La progression de chaque joueur demande un agrégat sur `attempts` | Une ligne par participation avec le nombre d'étapes validées |
+
+**Intérêts.**
+
+1. Les jointures et agrégats sont calculés une fois, pas à chaque requête.
+2. Une vue peut avoir ses propres index, adaptés à la lecture (par exemple un index sur la date de publication pour C1).
+3. La charge sur les tables d'écriture (`attempts`, `participations`) diminue.
+
+**Contraintes.**
+
+- **Les données ont du retard.** C'est acceptable pour C1 et O12 (un nombre de joueurs en retard de quelques minutes n'est pas gênant), mais pas pour la progression de P2/P3, qui doit toujours venir des données réelles.
+- **`REFRESH MATERIALIZED VIEW CONCURRENTLY`** évite de bloquer les lectures pendant le rafraîchissement. Il exige un index `UNIQUE` sur la vue.
+- **Un rafraîchissement relit toute la requête.** Sur de gros volumes, il coûte cher : on le planifie (toutes les 1 à 5 minutes par exemple) plutôt que de le lancer à chaque écriture. PostgreSQL ne sait pas rafraîchir une vue de façon incrémentale.
+- **Une tâche planifiée supplémentaire est nécessaire**, comme celle de la fermeture des chasses (section 5).
+- **Une alternative plus légère** est de stocker un compteur dans la table elle-même (par exemple `participant_count` dans `hunts`), mis à jour dans la même transaction que l'écriture. Il est toujours exact, mais il alourdit chaque écriture.
+
+**Déclencheur.** À envisager quand `EXPLAIN (ANALYZE, BUFFERS)` montre que les agrégats de C1, O12 ou O13 dominent le temps de réponse, ou quand ces routes sont appelées bien plus souvent que les données ne changent.
+
+### 8.4 Cache applicatif (Redis)
+
+**Principe.** Redis est une base NoSQL de type clé-valeur, qui garde ses données en mémoire. Elle est très rapide et s'utilise en complément de PostgreSQL, qui reste la source de vérité. Le back y garde le résultat des lectures fréquentes : avant de solliciter PostgreSQL, il regarde dans Redis. Si le résultat y est, il le renvoie (*cache hit*), sinon il interroge la base puis stocke le résultat avec une durée de vie (*TTL*). Cela décharge PostgreSQL.
+
+**Usages candidats.**
+
+| Usage | Clé et durée | Remarque |
+|---|---|---|
+| Liste des chasses publiées (C1) | Une clé par numéro de page, TTL de 30 à 60 secondes | Données identiques pour tous les utilisateurs connectés |
+| Détail d'une chasse (C2) | Une clé par chasse pour la partie commune, TTL de quelques minutes | Les champs propres au joueur (sa participation) restent lus en base |
+| Sessions | Une clé par identifiant de session, TTL égal à l'expiration | Remplace la table `sessions` : lecture et écriture à chaque requête sortent de PostgreSQL, et l'expiration est gérée par Redis |
+| Limiteur de débit (429) | Un compteur par utilisateur ou par adresse, TTL court | Évite une écriture en base à chaque tentative de réponse ou de connexion |
+
+**Intérêts.**
+
+1. Les lectures répétées ne touchent plus PostgreSQL.
+2. Le temps de réponse de C1 et C2 devient très court.
+3. La table `sessions` et les écritures du limiteur de débit disparaissent de la base.
+
+**Contraintes.**
+
+- **Invalidation.** Les données du cache peuvent être obsolètes. Il faut les supprimer ou laisser expirer le TTL quand la donnée change : publication, fermeture ou modification d'une chasse (C1, C2). Un TTL court est la solution la plus simple, au prix de quelques secondes de retard.
+- **Ne jamais mettre en cache** la progression d'un joueur, la bonne réponse d'une étape ni les données de contrôle d'accès : une valeur obsolète serait une faute fonctionnelle ou une faille.
+- **Un service de plus à exploiter** : déploiement, supervision, sauvegarde si l'on y met les sessions.
+- **Le cache n'est pas une source de vérité.** Si Redis est vidé ou redémarre, l'application doit continuer à fonctionner en lisant la base. Pour les sessions, cela déconnecterait tous les utilisateurs, sauf si la persistance de Redis est activée.
+
+**Déclencheur.** À envisager quand les routes de lecture (C1, C2) saturent PostgreSQL malgré les index, ou quand la table `sessions` et le limiteur de débit génèrent une part importante des écritures.
+

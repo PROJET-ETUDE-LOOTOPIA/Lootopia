@@ -1,0 +1,68 @@
+# Environnement de développement de Lootopia : tout se lance avec "docker compose up".
+#
+# Services :
+#   db        base de données PostgreSQL
+#   mailpit   faux serveur de courriels : il reçoit les e-mails du site sans rien envoyer pour de vrai
+#   backend   API Express (applique d'abord les migrations de la base, puis démarre)
+#   frontend  site React (Vite)
+#
+# Les valeurs ci-dessous fonctionnent telles quelles. Pour les changer, copier .env.example
+# vers .env et modifier les lignes voulues (voir README.md).
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-lootopia}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-lootopia}
+      POSTGRES_DB: ${POSTGRES_DB:-lootopia}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-lootopia} -d ${POSTGRES_DB:-lootopia}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "${MAILPIT_UI_PORT:-8025}:8025"
+      - "${SMTP_PORT:-1025}:1025"
+
+  backend:
+    build: ./backend
+    command: sh -c "npm run migrate && npm run dev"
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-lootopia}:${POSTGRES_PASSWORD:-lootopia}@db:5432/${POSTGRES_DB:-lootopia}
+      SCHEMA_SQL_PATH: /app/deploiement/sql/schema.sql
+      SMTP_HOST: mailpit
+      SMTP_PORT: 1025
+      PORT: 3000
+    ports:
+      - "${BACKEND_PORT:-3000}:3000"
+    volumes:
+      - ./backend/src:/app/backend/src
+      - ./deploiement/sql:/app/deploiement/sql:ro
+    depends_on:
+      db:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+
+  frontend:
+    build: ./frontend
+    environment:
+      API_PROXY_TARGET: http://backend:3000
+    ports:
+      - "${FRONTEND_PORT:-5173}:5173"
+    volumes:
+      - ./frontend/src:/app/frontend/src
+      - ./frontend/index.html:/app/frontend/index.html
+    depends_on:
+      - backend
+
+volumes:
+  db-data:
